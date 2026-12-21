@@ -1,0 +1,50 @@
+# Suvastu Real Estate - public web root
+# Rewrites all non-file, non-directory requests to index.php (front controller
+# is used only as a fallback; most pages have their own entry files).
+
+Options -Indexes
+DirectoryIndex index.html index.php
+
+# This directory IS the web root — explicitly grant access. This overrides the
+# deny-all rule in the project-root .htaccess when deployed as a subdirectory
+# (Apache uses the deepest matching authz section by default).
+<IfModule mod_authz_core.c>
+    Require all granted
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Allow from all
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # No RewriteBase: Apache resolves per-directory so this works in both
+    # domain-root (subdomain) and subdirectory deployments.
+    # Block direct access to sensitive files
+    RewriteRule (^|/)\.env - [F,L]
+    RewriteRule (^|/)\.htaccess - [F,L]
+    RewriteRule \.(sql|log|md|ini|sh|bak)$ - [F,L,NC]
+
+    # Serve real files and directories directly
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # SEO-friendly project URLs: /project/{slug} -> project.php?slug=
+    RewriteRule ^project/([A-Za-z0-9-]+)/?$ project.php?slug=$1 [L,QSA]
+
+    # Everything else goes through the router (API mapping + friendly 404)
+    RewriteRule ^ router.php [L]
+</IfModule>
+
+# Security headers (defense in depth; PHP also sets these)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# NOTE: uploaded files are stored in app/storage/uploads/ which is OUTSIDE
+# this web root and served through a PHP download endpoint, so no PHP files
+# can ever be executed from uploads.

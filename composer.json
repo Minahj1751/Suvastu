@@ -1,0 +1,13 @@
+{
+    "name": "suvastu/real-estate",
+    "description": "Suvastu Real Estate - integrated PHP website, REST API and admin system",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.0",
+        "phpmailer/phpmailer": "^6.9"
+    },
+    "config": {
+        "optimize-autoloader": true
+    }
+}

@@ -1,0 +1,12 @@
+# Root .htaccess — deny everything. The project root must never be web-accessible.
+# Deployments must point the web server docroot at public/ (Option B subdomain),
+# or use public/real-estate/.htaccess scoping when deployed as a subdirectory
+# alongside WordPress (Option A). See docs/deployment.md.
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

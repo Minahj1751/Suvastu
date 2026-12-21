@@ -1,0 +1,352 @@
+/* Static public site bootstrap.
+   - Computes the public base path from this script's URL so pages work in
+     domain-root and subdirectory deployments.
+   - Injects the shared header/footer (PHP includes are not available in .html).
+   - Fetches /api/v1/site-settings.php and applies public settings.
+   - Exposes helpers used by the per-page static scripts. */
+(function () {
+    'use strict';
+
+    var script = document.currentScript;
+    var origin = location.origin;
+    var basePath = '/';
+
+    if (script && script.src) {
+        try {
+            var u = new URL(script.src, location.href);
+            origin = u.origin;
+            var p = u.pathname.replace(/\/assets\/js\/site-static\.js.*$/, '/');
+            if (p && p.charAt(p.length - 1) !== '/') p += '/';
+            basePath = p || '/';
+        } catch (e) { /* fall through to pathname fallback */ }
+    }
+    if (basePath === '/') {
+        var loc = location.pathname;
+        var idx = loc.lastIndexOf('/');
+        basePath = idx >= 0 ? loc.substring(0, idx + 1) : '/';
+        if (basePath.indexOf('/assets/') !== -1) basePath = '/';
+    }
+
+    var SITE = {
+        origin: origin,
+        path: basePath,
+        page: function (name) { return origin + basePath + name; },
+        asset: function (p) { return origin + basePath + 'assets/' + String(p).replace(/^\/+/, ''); },
+        api: function (p) { return (origin + basePath + 'api/v1/' + String(p).replace(/^\/+/, '')).replace(/\/$/, ''); },
+        settings: {}
+    };
+    window.SUVASTU = SITE;
+    window.SUVASTU_PUBLIC_API = SITE.api('');
+
+    var DEFAULTS = {
+        site_name: 'Suvastu Real Estate',
+        tagline: '',
+        hero_subtitle: 'Creating spaces that become part of the city — guided by location, considered design and three decades of trust.',
+        about_intro: 'Since 1994, Suvastu Real Estate has shaped modern, functional and valuable addresses across Dhaka — guided by location, considered design and three decades of trust.',
+        about_what_we_do: 'From land assembly and feasibility to architecture, approvals and construction, we handle every stage in-house — delivering residential towers, commercial plazas and landmark addresses across the city.',
+        about_approach: 'We begin with the ground and end with a handshake. Transparent joint-venture agreements for landowners, honest timelines for buyers, and quality-controlled construction on every site.',
+        about_md_name: 'Managing Director',
+        about_md_designation: 'Suvastu Real Estate Ltd.',
+        about_md_message: 'We do not just build buildings — we build addresses that become part of people\'s lives. Every project carries the same promise we made in 1994: honesty in materials, clarity in agreements, and pride in handover.',
+        landowner_intro: 'Partner with Suvastu to develop your land into a landmark property.',
+        contact_phone: '',
+        contact_email: 'response@suvasturealestate.com.bd',
+        contact_address: '',
+        company_address: '',
+        office_hours: 'Saturday – Thursday, 9:00 – 18:00',
+        whatsapp_number: '',
+        map_embed_url: '',
+        founded_year: '1994',
+        stat_years: '30',
+        stat_projects: '300',
+        stat_residents: '10',
+        meta_description_home: 'Suvastu Real Estate Ltd. has shaped modern, functional and valuable addresses across Dhaka since 1994.'
+    };
+    SITE.settings = DEFAULTS;
+
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function safeUrl(u) {
+        u = String(u || '').trim();
+        return /^(https?:|mailto:|tel:|#)/i.test(u) ? u : '';
+    }
+    function digits(u) { return String(u || '').replace(/[^0-9+]/g, ''); }
+    function waDigits(u) { return String(u || '').replace(/[^0-9]/g, ''); }
+    function pageName() {
+        return (document.body && document.body.getAttribute('data-page')) || '';
+    }
+
+    /* ---------- Header / footer templates ---------- */
+    var NAV = [
+        ['studio.html', 'Studio', '01', 'studio'],
+        ['projects.html', 'Projects', '02', 'projects'],
+        ['landmark.html', 'Landmark', '03', 'landmark'],
+        ['contact.html', 'Contact', '04', 'contact'],
+        ['about.html', 'About', '05', 'about']
+    ];
+
+    function navLinks(compact) {
+        var page = pageName();
+        var html = '';
+        NAV.forEach(function (item) {
+            var href = SITE.page(item[0]);
+            var active = (page === item[3]) || (item[3] === 'projects' && page === 'project');
+            if (compact) {
+                html += '<a href="' + esc(href) + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
+            } else {
+                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"><span class="idx">' + item[2] + '</span>' + esc(item[1]) + '</a>';
+            }
+        });
+        return html;
+    }
+
+    function headerHtml(s) {
+        var name = s.site_name || DEFAULTS.site_name;
+        var scrolled = (pageName() === 'home' || pageName() === 'landmark') ? '' : ' scrolled';
+        var startSolid = (pageName() === 'home' || pageName() === 'landmark') ? '' : ' data-start-solid="1"';
+        return '' +
+        '<header class="site-header' + scrolled + '" id="siteHeader"' + startSolid + '>' +
+            '<div class="header-inner">' +
+                '<a class="brand" href="' + esc(SITE.page('index.html')) + '" aria-label="' + esc(name) + ' home">' +
+                    '<img src="' + esc(SITE.asset('img/suvastu_logo.webp')) + '" alt="' + esc(name) + '" height="28">' +
+                '</a>' +
+                '<nav class="site-nav" aria-label="Primary">' + navLinks(false) + '</nav>' +
+                '<div class="header-tools">' +
+                    '<p class="dhaka-clock"><span class="dot" aria-hidden="true"></span>Dhaka <time>--:--:--</time> GMT+6</p>' +
+                    '<button type="button" class="theme-toggle" aria-label="Toggle dark mode"><span class="knob"></span></button>' +
+                    '<button type="button" class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span></button>' +
+                '</div>' +
+            '</div>' +
+        '</header>' +
+        '<div class="mobile-menu" id="mobileMenu"><nav aria-label="Mobile">' + navLinks(true) + '</nav>' +
+            '<p class="clock"><span class="dot" aria-hidden="true"></span>Dhaka <time>--:--:--</time> GMT+6</p></div>';
+    }
+
+    function footerHtml(s) {
+        var name = s.site_name || DEFAULTS.site_name;
+        var links = [
+            ['about.html', 'About Us'], ['studio.html', 'Studio'], ['projects.html', 'Projects'],
+            ['landmark.html', 'Landmark'], ['contact.html', 'Contact'], ['land-owner.html', 'Land Owner']
+        ];
+        var lis = '';
+        links.forEach(function (l) {
+            lis += '<li><a href="' + esc(SITE.page(l[0])) + '">' + esc(l[1]) + '</a></li>';
+        });
+        return '' +
+        '<footer class="site-footer">' +
+            '<div class="wrap footer-cta">' +
+                '<p class="eyebrow reveal">Start a conversation</p>' +
+                '<a class="big-cta reveal" href="' + esc(SITE.page('contact.html')) + '">' +
+                    '<span>Let\'s build the next</span><em>landmark.</em>' +
+                    '<span class="circle" aria-hidden="true">&#8599;</span>' +
+                '</a>' +
+            '</div>' +
+            '<div class="wrap">' +
+                '<div class="footer-grid">' +
+                    '<div class="footer-col footer-brand">' +
+                        '<a class="footer-logo" href="' + esc(SITE.page('index.html')) + '" aria-label="' + esc(name) + ' home">' +
+                            '<img src="' + esc(SITE.asset('img/suvastu_logo.webp')) + '" alt="' + esc(name) + '" height="30">' +
+                        '</a>' +
+                        '<p class="eyebrow">Index</p><ul>' + lis + '</ul>' +
+                    '</div>' +
+                    '<div class="footer-col"><p class="eyebrow">Head office</p><address id="ftAddress"></address></div>' +
+                    '<div class="footer-col"><p class="eyebrow">Direct</p><div id="ftDirect"></div></div>' +
+                '</div>' +
+                '<p class="footer-word" aria-hidden="true">' + esc(name) + '</p>' +
+                '<div class="footer-bottom"><p id="ftCopy"></p><p class="socials" id="ftSocials"></p><p class="ft-credit">Developed by <strong>Opencomm Studio</strong></p></div>' +
+            '</div>' +
+        '</footer>';
+    }
+
+    function fillFooter(s) {
+        var addr = document.getElementById('ftAddress');
+        if (addr) {
+            var lines = String(s.company_address || s.contact_address || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+            addr.innerHTML = lines.length
+                ? lines.map(function (l) { return '<span class="line">' + esc(l) + '</span>'; }).join('')
+                : '<span class="line muted">Address available on request</span>';
+        }
+        var direct = document.getElementById('ftDirect');
+        if (direct) {
+            var IC = {
+                tel: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+                mail: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+                wa: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>'
+            };
+            var html = '';
+            if (s.contact_phone) html += '<a href="tel:' + esc(digits(s.contact_phone)) + '">' + IC.tel + esc(s.contact_phone) + '</a>';
+            if (s.contact_email) html += '<a href="mailto:' + esc(s.contact_email) + '">' + IC.mail + esc(s.contact_email) + '</a>';
+            if (s.whatsapp_number) html += '<a href="https://wa.me/' + esc(waDigits(s.whatsapp_number)) + '" target="_blank" rel="noopener noreferrer">' + IC.wa + 'WhatsApp</a>';
+            if (s.office_hours) html += '<span class="line">' + esc(s.office_hours) + '</span>';
+            direct.innerHTML = html || '<span class="line muted">Contact details coming soon</span>';
+        }
+        var copy = document.getElementById('ftCopy');
+        if (copy) copy.textContent = '© ' + new Date().getFullYear() + ' ' + (s.site_name || DEFAULTS.site_name) + '. Building legacy since ' + (s.founded_year || DEFAULTS.founded_year) + '.';
+        var soc = document.getElementById('ftSocials');
+        if (soc) {
+            soc.innerHTML = '';
+            [['social_facebook', 'Facebook'], ['social_instagram', 'Instagram'], ['social_youtube', 'YouTube'], ['social_linkedin', 'LinkedIn']].forEach(function (pair) {
+                var url = safeUrl(s[pair[0]]);
+                if (url) soc.innerHTML += '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + pair[1] + '</a>';
+            });
+        }
+    }
+
+    var WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>';
+    var WA_FALLBACK = '8801730077331';
+
+    function waNumber(s) {
+        var n = waDigits(s && s.whatsapp_number);
+        return n || WA_FALLBACK;
+    }
+
+    function injectWhatsApp(s) {
+        var num = waNumber(s);
+        var existing = document.querySelector('.wa-float');
+        if (existing) { existing.href = 'https://wa.me/' + num; return; }
+        var a = document.createElement('a');
+        a.className = 'wa-float';
+        a.href = 'https://wa.me/' + num;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.setAttribute('aria-label', 'Chat with us on WhatsApp');
+        a.innerHTML = WA_SVG + '<span class="wa-tip">Chat with us</span>';
+        document.body.appendChild(a);
+    }
+
+    function injectChrome() {
+        var headerMount = document.getElementById('siteHeaderMount');
+        if (headerMount) headerMount.innerHTML = headerHtml(SITE.settings);
+        var footerMount = document.getElementById('siteFooterMount');
+        if (footerMount) {
+            footerMount.innerHTML = footerHtml(SITE.settings);
+            fillFooter(SITE.settings);
+        }
+        injectWhatsApp(SITE.settings);
+    }
+
+    /* ---------- Settings fetch ---------- */
+    function applySettings(s) {
+        if (!s || typeof s !== 'object') s = {};
+        var merged = {};
+        Object.keys(DEFAULTS).forEach(function (k) { merged[k] = DEFAULTS[k]; });
+        Object.keys(s).forEach(function (k) { merged[k] = s[k]; });
+        SITE.settings = merged;
+
+        document.querySelectorAll('[data-setting]').forEach(function (el) {
+            var key = el.getAttribute('data-setting');
+            var val = merged[key];
+            var attr = el.getAttribute('data-setting-attr');
+            if (attr) {
+                if (val != null && val !== '') el.setAttribute(attr, val);
+            } else if (val != null) {
+                el.textContent = val;
+            }
+            if (el.hasAttribute('data-setting-hide-empty') && (val == null || val === '')) {
+                el.hidden = true;
+            }
+        });
+        document.querySelectorAll('[data-setting-html]').forEach(function (el) {
+            var key = el.getAttribute('data-setting-html');
+            var val = merged[key];
+            if (val != null) el.innerHTML = esc(val).replace(/\n/g, '<br>');
+        });
+        document.querySelectorAll('[data-setting-lines]').forEach(function (el) {
+            var key = el.getAttribute('data-setting-lines');
+            var val = merged[key] || '';
+            var lines = String(val).split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+            el.innerHTML = lines.length
+                ? lines.map(function (l) { return '<span class="line">' + esc(l) + '</span>'; }).join('')
+                : '<span class="line muted">Address available on request</span>';
+        });
+        document.querySelectorAll('[data-setting-src]').forEach(function (el) {
+            var key = el.getAttribute('data-setting-src');
+            var val = safeUrl(merged[key]);
+            if (val) el.setAttribute('src', val);
+        });
+        document.querySelectorAll('[data-setting-href]').forEach(function (el) {
+            var key = el.getAttribute('data-setting-href');
+            var val = safeUrl(merged[key]);
+            if (val) el.setAttribute('href', val);
+            if (el.hasAttribute('data-setting-hide-empty') && !val) el.hidden = true;
+        });
+        fillFooter(merged);
+        injectWhatsApp(merged);
+    }
+
+    injectChrome();
+
+    var ready = fetch(SITE.api('site-settings.php'), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { return (res && res.success && res.data && res.data.settings) ? res.data.settings : {}; })
+        .catch(function () { return {}; })
+        .then(function (s) { applySettings(s); return SITE.settings; });
+    SITE.ready = ready;
+
+    /* ---------- Shared render helpers ---------- */
+    var CATEGORY_LABELS = { residential: 'Residential', commercial: 'Commercial', residential_commercial: 'Residential cum Commercial' };
+    var STATUS_LABELS = { ongoing: 'Ongoing', upcoming: 'Upcoming', completed: 'Completed' };
+
+    SITE.categoryLabel = function (c) { return CATEGORY_LABELS[c] || c || ''; };
+    SITE.statusLabel = function (s) { return STATUS_LABELS[s] || s || ''; };
+
+    SITE.projectCard = function (p, index) {
+        index = index || 0;
+        var href = p.slug
+            ? SITE.page('project.html?slug=' + encodeURIComponent(p.slug))
+            : SITE.page('project.html?id=' + encodeURIComponent(p.id));
+        var img = p.cover_image_url
+            ? '<img src="' + esc(p.cover_image_url) + '" alt="' + esc((p.name || '') + ', ' + (p.location_name || '')) + ' — architectural rendering" loading="' + (index < 3 ? 'eager' : 'lazy') + '">'
+            : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);font-size:.85rem">No image</div>';
+        var status = SITE.statusLabel(p.status);
+        var type = SITE.categoryLabel(p.category);
+        var short = String(p.short_description || '');
+        if (short.length > 110) short = short.slice(0, 107) + '…';
+        var offset = index % 3 === 1 ? ' reveal d2 offset-md' : ' reveal' + (index % 3 === 2 ? ' d1' : '');
+        return '' +
+            '<article class="project-card-wrap' + offset + ' in">' +
+                '<a class="project-card" href="' + esc(href) + '">' +
+                    '<div class="media">' + img +
+                        '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status ? status.charAt(0).toUpperCase() + status.slice(1) : '') + '</span>' +
+                    '</div>' +
+                    '<div class="meta"><div>' +
+                        '<p class="loc">' + String(index + 1).padStart(2, '0') + ' — ' + esc(p.location_name || '') + '</p>' +
+                        '<h3>Suvastu <em>' + esc(p.name || '') + '</em></h3>' +
+                    '</div><p class="ptype">' + esc(type) + '</p></div>' +
+                    (short ? '<p class="muted" style="margin-top:8px;font-size:.875rem">' + esc(short) + '</p>' : '') +
+                '</a>' +
+            '</article>';
+    };
+
+    /* Split-text helper for content rendered after site.js has run. */
+    SITE.split = function (root) {
+        (root || document).querySelectorAll('[data-split]').forEach(function (el) {
+            if (el.getAttribute('data-split-done') === '1') return;
+            var text = el.textContent;
+            el.textContent = '';
+            el.setAttribute('aria-label', text);
+            el.setAttribute('data-split-done', '1');
+            text.trim().split(/\s+/).forEach(function (w) {
+                var wrap = document.createElement('span');
+                wrap.className = 'split-word';
+                wrap.setAttribute('aria-hidden', 'true');
+                var inner = document.createElement('span');
+                inner.textContent = w;
+                wrap.appendChild(inner);
+                el.appendChild(wrap);
+                el.appendChild(document.createTextNode(' '));
+            });
+            requestAnimationFrame(function () { el.classList.add('split-animate'); });
+        });
+    };
+
+    SITE.revealNow = function (root) {
+        (root || document).querySelectorAll('.reveal:not(.in)').forEach(function (el) { el.classList.add('in'); });
+    };
+
+    SITE.esc = esc;
+    SITE.safeUrl = safeUrl;
+})();

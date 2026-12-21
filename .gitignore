@@ -1,0 +1,7 @@
+.env
+vendor/
+app/storage/logs/*
+app/storage/uploads/*
+app/storage/ratelimit/*
+!.gitkeep
+*.log
