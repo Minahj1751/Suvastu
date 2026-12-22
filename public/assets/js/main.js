@@ -12,9 +12,17 @@
         });
     }
 
-    // API base is injected server-side (window.SUVASTU_PUBLIC_API); fall back to root-relative
+    // API base is injected server-side (window.SUVASTU_PUBLIC_API); fall back to deriving from this script's URL
     if (!window.SUVASTU_PUBLIC_API) {
-        window.SUVASTU_PUBLIC_API = (location.pathname.indexOf('/real-estate/') === 0 ? '/real-estate' : '') + '/api/v1';
+        var scriptEl = document.currentScript || document.querySelector('script[src*="assets/js/main.js"]');
+        var basePath = '/';
+        if (scriptEl && scriptEl.src) {
+            try {
+                var p = new URL(scriptEl.src, location.href).pathname.replace(/\/assets\/js\/main\.js.*$/, '/');
+                basePath = p || '/';
+            } catch (e) { /* keep '/' */ }
+        }
+        window.SUVASTU_PUBLIC_API = basePath + 'api/v1';
     }
 
     // Featured projects (homepage) — loaded from the real API

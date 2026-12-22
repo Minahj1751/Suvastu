@@ -58,6 +58,44 @@ final class UploadService
         return ['ok' => true, 'path' => $subdir . '/' . $name];
     }
 
+    /**
+     * Validate and store an uploaded PDF (e.g. project brochure).
+     * @return array{ok:bool,path?:string,error?:string}
+     */
+    public static function storePdf(array $file, string $subdir = 'brochures'): array
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['ok' => false, 'error' => 'Upload failed or no file received.'];
+        }
+        $max = Config::int('UPLOAD_MAX_BYTES', 0);
+        if ($max > 0 && ($file['size'] ?? 0) > $max) {
+            return ['ok' => false, 'error' => 'File exceeds the ' . round($max / 1048576, 1) . ' MB limit.'];
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        if ($finfo->file($file['tmp_name']) !== 'application/pdf') {
+            return ['ok' => false, 'error' => 'Only PDF files are allowed.'];
+        }
+        if (file_get_contents($file['tmp_name'], false, null, 0, 5) !== '%PDF-') {
+            return ['ok' => false, 'error' => 'File is not a valid PDF.'];
+        }
+
+        $dir = SUVASTU_STORAGE . '/uploads/' . preg_replace('/[^a-z0-9_\-]/i', '', $subdir);
+        if (!is_dir($dir)) @mkdir($dir, 0750, true);
+        $ht = $dir . '/.htaccess';
+        if (!is_file($ht)) {
+            @file_put_contents($ht, "Require all denied\nDeny from all\n<IfModule mod_php.c>\nphp_flag engine off\n</IfModule>\n");
+        }
+
+        $name = bin2hex(random_bytes(16)) . '.pdf';
+        $dest = $dir . '/' . $name;
+        if (!move_uploaded_file($file['tmp_name'], $dest)) {
+            return ['ok' => false, 'error' => 'Could not store the uploaded file.'];
+        }
+        @chmod($dest, 0640);
+        return ['ok' => true, 'path' => $subdir . '/' . $name];
+    }
+
     /** Resolve a stored relative path to absolute, blocking traversal. */
     public static function resolve(string $rel): ?string
     {

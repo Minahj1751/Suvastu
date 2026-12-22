@@ -2407,7 +2407,17 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
     var status = document.getElementById('enqStatus');
     if (!form) return;
 
-    var base = window.SUVASTU_PUBLIC_API || '/api/v1';
+    var base = window.SUVASTU_PUBLIC_API;
+    if (!base) {
+        var scriptEl = document.currentScript || document.querySelector('script[src*="assets/js/contact.js"]');
+        var bp = '/';
+        if (scriptEl && scriptEl.src) {
+            try {
+                bp = new URL(scriptEl.src, location.href).pathname.replace(/\/assets\/js\/contact\.js.*$/, '/');
+            } catch (e) { /* keep '/' */ }
+        }
+        base = (bp || '/') + 'api/v1';
+    }
 
     // Capture UTM params once
     var params = new URLSearchParams(location.search);

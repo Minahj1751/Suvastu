@@ -32,6 +32,7 @@ $pageTitle = 'Suvastu ' . $project['name'];
 $pageDescription = $project['meta_description'] ?? ($short ?: 'Suvastu ' . $project['name'] . ' — ' . $project['location_name']);
 $pageCanonical = url('project.php?slug=' . rawurlencode($project['slug']));
 $heroImg = $project['cover_image_url'] ?? asset('img/skyline-avenue.webp');
+$pageScripts = ($project['brochure_path'] ?? null) ? ['js/pdf-flipbook.js'] : [];
 
 $facts = [
     ['Location', $project['location_name'] . ', Dhaka'],
@@ -87,6 +88,13 @@ include __DIR__ . '/includes/site-header.php';
     </section>
     <?php endif; ?>
 
+    <?php if ($project['brochure_path'] ?? null): ?>
+    <section class="wrap section-tight" style="padding-top:0">
+        <h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Brochure</h2>
+        <div class="sflip" data-pdf="<?= e(url('api/v1/file.php?path=' . rawurlencode($project['brochure_path']))) ?>"></div>
+    </section>
+    <?php endif; ?>
+
     <?php if ($units): ?>
     <section class="wrap section-tight" style="padding-top:0">
         <h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Units</h2>
@@ -111,12 +119,6 @@ include __DIR__ . '/includes/site-header.php';
                 </tbody>
             </table>
         </div>
-    </section>
-    <?php endif; ?>
-
-    <?php if ($project['brochure_path'] ?? null): ?>
-    <section class="wrap section-tight" style="padding-top:0">
-        <a class="btn btn-ghost" href="<?= url('api/v1/file.php?path=' . rawurlencode($project['brochure_path'])) ?>" download>Download brochure (PDF)</a>
     </section>
     <?php endif; ?>
 

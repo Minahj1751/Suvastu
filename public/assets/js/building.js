@@ -38,6 +38,16 @@
     }
 
     var vendorBase = (function () {
+        if (window.SUVASTU && window.SUVASTU.path) {
+            return window.SUVASTU.path + 'assets/vendor/';
+        }
+        var scriptEl = document.currentScript || document.querySelector('script[src*="assets/js/building.js"]');
+        if (scriptEl && scriptEl.src) {
+            try {
+                var p = new URL(scriptEl.src, location.href).pathname.replace(/\/assets\/js\/building\.js.*$/, '/');
+                return (p || '/') + 'assets/vendor/';
+            } catch (e) { /* fall through */ }
+        }
         var m = location.pathname.match(/^(.*)\/assets\//);
         return (m ? m[1] : '') + '/assets/vendor/';
     })();

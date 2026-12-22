@@ -122,10 +122,11 @@ final class ProjectRepository
     {
         return (int)Database::insert(
             'INSERT INTO projects (name, slug, category, status, location_name, short_description,
-                description, cover_image, is_published, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                description, cover_image, brochure_path, is_published, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
-             $d['short_description'], $d['description'], $d['cover_image'], $d['is_published'], $adminId]
+             $d['short_description'], $d['description'], $d['cover_image'],
+             $d['brochure_path'] ?? null, $d['is_published'], $adminId]
         );
     }
 
@@ -133,9 +134,10 @@ final class ProjectRepository
     {
         Database::run(
             'UPDATE projects SET name=?, slug=?, category=?, status=?, location_name=?,
-                short_description=?, description=?, cover_image=?, is_published=? WHERE id=?',
+                short_description=?, description=?, cover_image=?, brochure_path=?, is_published=? WHERE id=?',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
-             $d['short_description'], $d['description'], $d['cover_image'], $d['is_published'], $id]
+             $d['short_description'], $d['description'], $d['cover_image'],
+             $d['brochure_path'] ?? null, $d['is_published'], $id]
         );
     }
 

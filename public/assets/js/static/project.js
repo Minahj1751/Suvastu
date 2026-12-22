@@ -132,7 +132,8 @@
         var brochureUrl = p.brochure_url || (p.brochure_path ? SUV.api('file.php?path=' + encodeURIComponent(p.brochure_path)) : '');
         if (brochureUrl) {
             html += '<section class="wrap section-tight" style="padding-top:0">' +
-                '<a class="btn btn-ghost" href="' + esc(brochureUrl) + '" download>Download brochure (PDF)</a>' +
+                '<h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Brochure</h2>' +
+                '<div class="sflip" data-pdf="' + esc(brochureUrl) + '"></div>' +
             '</section>';
         }
 
@@ -149,5 +150,16 @@
         root.innerHTML = '<article>' + html + '</article>';
         SUV.split(root);
         SUV.revealNow(root);
+
+        if (brochureUrl) {
+            if (window.SuvastuFlipbook) {
+                window.SuvastuFlipbook.scan();
+            } else {
+                var fs = document.createElement('script');
+                fs.src = SUV.asset('js/pdf-flipbook.js');
+                fs.onload = function () { if (window.SuvastuFlipbook) window.SuvastuFlipbook.scan(); };
+                document.head.appendChild(fs);
+            }
+        }
     }
 })();

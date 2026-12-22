@@ -7,8 +7,9 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
 $base = rtrim(Config::get('APP_URL', ''), '/');
-if ($base === '') $base = (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-$base .= base_url();
+if ($base === '') {
+    $base = (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . base_url();
+}
 
 $pages = [
     ['index.php', '1.0', 'daily'],

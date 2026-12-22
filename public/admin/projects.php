@@ -37,9 +37,13 @@ include __DIR__ . '/../includes/admin-header.php';
         <div class="form-group"><label>Full Description</label><textarea id="pDesc" rows="4" maxlength="20000"></textarea></div>
         <div class="form-row">
             <div class="form-group"><label>Cover Image</label><input type="file" id="pCover" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+            <div class="form-group"><label>Brochure (PDF)</label><input type="file" id="pBrochure" accept="application/pdf,.pdf"></div>
+        </div>
+        <div class="form-row">
             <div class="form-group"><label>Publish</label>
                 <select id="pPublished"><option value="0">Draft (hidden)</option><option value="1">Published</option></select>
             </div>
+            <div class="form-group" id="pBrochureCurrentWrap" style="display:none"><label>Current brochure</label><div id="pBrochureCurrent"></div></div>
         </div>
         <button type="submit" class="btn btn-primary" id="pSubmit">Save Project</button>
         <span id="pStatus" class="muted" style="margin-left:.75rem"></span>
@@ -144,6 +148,8 @@ include __DIR__ . '/../includes/admin-header.php';
         fd.append('is_published', document.getElementById('pPublished').value);
         var cover = document.getElementById('pCover').files[0];
         if (cover) fd.append('cover_image', cover);
+        var brochure = document.getElementById('pBrochure').files[0];
+        if (brochure) fd.append('brochure', brochure);
 
         var editing = parseInt(pId.value, 10) > 0;
         var url = editing ? 'admin/projects/item.php?id=' + pId.value : 'admin/projects/index.php';
@@ -158,6 +164,7 @@ include __DIR__ . '/../includes/admin-header.php';
                 document.getElementById('formTitle').textContent = 'Add Project';
                 document.getElementById('pSubmit').textContent = 'Save Project';
                 document.getElementById('pCancel').style.display = 'none';
+                document.getElementById('pBrochureCurrentWrap').style.display = 'none';
                 loadProjects();
             }
         });
@@ -220,6 +227,12 @@ include __DIR__ . '/../includes/admin-header.php';
             document.getElementById('pDesc').value = p.description || '';
             document.getElementById('pPublished').value = String(p.is_published == 1 ? 1 : 0);
             document.getElementById('pSubmit').textContent = 'Update Project';
+            if (p.brochure_path) {
+                var wrap = document.getElementById('pBrochureCurrentWrap');
+                wrap.style.display = '';
+                document.getElementById('pBrochureCurrent').innerHTML =
+                    '<a href="' + window.SUVASTU.api + 'file.php?path=' + encodeURIComponent(p.brochure_path) + '" target="_blank" rel="noopener">View current PDF</a> — upload a new file to replace it';
+            }
         });
     }
 

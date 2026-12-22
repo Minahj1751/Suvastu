@@ -33,6 +33,16 @@ if ($method === 'POST') {
         if (UploadService::resolve($p)) $coverPath = $p;
     }
     $data['cover_image'] = $coverPath;
+
+    // Optional brochure PDF upload (multipart field "brochure")
+    $brochurePath = null;
+    if (!empty($_FILES['brochure']) && ($_FILES['brochure']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $up = UploadService::storePdf($_FILES['brochure'], 'brochures');
+        if (!$up['ok']) json_error($up['error'], 422);
+        $brochurePath = $up['path'];
+    }
+    $data['brochure_path'] = $brochurePath;
+
     $data['slug'] = ProjectRepository::uniqueSlug($data['name'] . '-' . ($data['location_name'] ?? ''), 0);
     $data['is_published'] = $data['is_published'] ?? 0;
 

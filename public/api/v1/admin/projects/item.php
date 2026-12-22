@@ -20,6 +20,7 @@ if ($method === 'DELETE') {
     Csrf::verifyApiOrFail();
     // Delete associated uploaded files
     if ($existing['cover_image']) UploadService::delete($existing['cover_image']);
+    if ($existing['brochure_path']) UploadService::delete($existing['brochure_path']);
     foreach ($existing['images'] ?? [] as $img) UploadService::delete($img['image_path']);
     ProjectRepository::delete($id);
     AuditService::log('project_deleted', 'project', $id, ['name' => $existing['name']]);
@@ -40,6 +41,16 @@ if ($method === 'PUT' || $method === 'PATCH' || $method === 'POST') {
         $data['cover_image'] = $up['path'];
     } else {
         $data['cover_image'] = $existing['cover_image'];
+    }
+
+    // Brochure PDF: new upload replaces the old one; otherwise keep existing
+    if (!empty($_FILES['brochure']) && ($_FILES['brochure']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+        $up = UploadService::storePdf($_FILES['brochure'], 'brochures');
+        if (!$up['ok']) json_error($up['error'], 422);
+        if ($existing['brochure_path']) UploadService::delete($existing['brochure_path']);
+        $data['brochure_path'] = $up['path'];
+    } else {
+        $data['brochure_path'] = $existing['brochure_path'];
     }
     $data['slug'] = $existing['slug']; // slug immutable after creation
     if ($data['is_published'] === null) $data['is_published'] = (int)$existing['is_published'];

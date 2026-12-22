@@ -1,5 +1,6 @@
 .env
 vendor/
+!public/assets/vendor/
 app/storage/logs/*
 app/storage/uploads/*
 app/storage/ratelimit/*
