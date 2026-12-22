@@ -66,9 +66,22 @@
             '</h1>' +
         '</header>';
 
-        html += '<div class="parallax-media revealed" aria-hidden="false">' +
-            '<img src="' + esc(hero) + '" alt="Suvastu ' + esc(p.name || '') + ' — architectural rendering">' +
-        '</div>';
+        var slides = [];
+        if (hero) slides.push(hero);
+        images.forEach(function (im) {
+            if (!im) return;
+            var u = im.image_url || (im.image_path ? SUV.api('file.php?path=' + encodeURIComponent(im.image_path)) : '');
+            if (u && slides.indexOf(u) === -1) slides.push(u);
+        });
+        html += '<div class="parallax-media revealed"><div class="slides">';
+        slides.forEach(function (src, si) {
+            html += '<img class="slide' + (si === 0 ? ' active' : '') + '" src="' + esc(src) + '" alt="Suvastu ' + esc(p.name || '') + ' — architectural rendering"' + (si === 0 ? '' : ' loading="lazy"') + '>';
+        });
+        html += '</div></div>';
+
+        html += '<section class="wrap project-body">' +
+            '<div class="project-panel project-overview">' +
+            '<div class="lead-col">';
 
         function factValue(label, value) {
             if (label === 'Status' && p.status) {
@@ -81,9 +94,6 @@
             return esc(value);
         }
 
-        html += '<section class="wrap project-body">' +
-            '<div class="project-panel project-overview">' +
-            '<div class="lead-col">';
         if (tagline) html += '<p class="project-tagline reveal in">' + esc(tagline) + '</p>';
         if (desc) html += '<p class="project-summary reveal in">' + esc(desc).replace(/\n/g, '<br>') + '</p>';
         html += '<div class="project-cta reveal in">' +
@@ -132,7 +142,7 @@
         var brochureUrl = p.brochure_url || (p.brochure_path ? SUV.api('file.php?path=' + encodeURIComponent(p.brochure_path)) : '');
         if (brochureUrl) {
             html += '<section class="wrap section-tight" style="padding-top:0">' +
-                '<h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Brochure</h2>' +
+                '<h2 style="text-align:center;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:36px">' + esc(p.name || '') + ' <span class="eyebrow" style="display:block;color:var(--primary);margin-bottom:10px">Brochure</span></h2>' +
                 '<div class="sflip" data-pdf="' + esc(brochureUrl) + '"></div>' +
             '</section>';
         }
@@ -150,6 +160,7 @@
         root.innerHTML = '<article>' + html + '</article>';
         SUV.split(root);
         SUV.revealNow(root);
+        if (window.SuvastuSliders) window.SuvastuSliders();
 
         if (brochureUrl) {
             if (window.SuvastuFlipbook) {

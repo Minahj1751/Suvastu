@@ -54,8 +54,20 @@ include __DIR__ . '/includes/site-header.php';
         </h1>
     </header>
 
+    <?php
+    $slideImgs = [];
+    if ($heroImg) $slideImgs[] = $heroImg;
+    foreach ($project['images'] ?? [] as $im) {
+        if (!empty($im['image_url'])) $slideImgs[] = $im['image_url'];
+    }
+    $slideImgs = array_values(array_unique($slideImgs));
+    ?>
     <div class="parallax-media" aria-hidden="false">
-        <img src="<?= e($heroImg) ?>" alt="Suvastu <?= e($project['name']) ?> — architectural rendering">
+        <div class="slides">
+            <?php foreach ($slideImgs as $si => $src): ?>
+            <img class="slide<?= $si === 0 ? ' active' : '' ?>" src="<?= e($src) ?>" alt="Suvastu <?= e($project['name']) ?> — architectural rendering"<?= $si === 0 ? '' : ' loading="lazy"' ?>>
+            <?php endforeach; ?>
+        </div>
     </div>
 
     <section class="wrap project-body">
@@ -90,7 +102,7 @@ include __DIR__ . '/includes/site-header.php';
 
     <?php if ($project['brochure_path'] ?? null): ?>
     <section class="wrap section-tight" style="padding-top:0">
-        <h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Brochure</h2>
+        <h2 style="text-align:center;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:36px"><?= e($project['name']) ?> <span class="eyebrow" style="display:block;color:var(--primary);margin-bottom:10px">Brochure</span></h2>
         <div class="sflip" data-pdf="<?= e(url('api/v1/file.php?path=' . rawurlencode($project['brochure_path']))) ?>"></div>
     </section>
     <?php endif; ?>

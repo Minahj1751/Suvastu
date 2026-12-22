@@ -198,7 +198,7 @@
                 var vh = window.innerHeight;
                 if (rect.bottom < 0 || rect.top > vh) return;
                 var p = (rect.top + rect.height / 2 - vh / 2) / vh; // -0.5..0.5
-                var img = el.querySelector('img');
+                var img = el.querySelector('.slides') || el.querySelector('img');
                 if (img) img.style.transform = 'translateY(' + (-p * 12) + '%)';
             });
             requestAnimationFrame(pTick);
@@ -285,6 +285,63 @@
         });
         setPreview(0);
     }
+
+    /* ---------- Hero image slider (auto-advance every 5s) ---------- */
+    function initSliders() {
+    document.querySelectorAll('.parallax-media .slides:not([data-slider-init])').forEach(function (slides) {
+        slides.setAttribute('data-slider-init', '1');
+        var imgs = Array.prototype.slice.call(slides.querySelectorAll('.slide'));
+        if (!imgs.length) return;
+        imgs[0].classList.add('active');
+        if (imgs.length < 2) return;
+
+        var stage = slides.closest('.parallax-media');
+        var i = 0;
+        var timer = null;
+
+        var dotsWrap = document.createElement('div');
+        dotsWrap.className = 'slider-dots';
+        var dots = imgs.map(function (_, n) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.setAttribute('aria-label', 'Go to image ' + (n + 1));
+            if (n === 0) b.classList.add('active');
+            b.addEventListener('click', function () { go(n); restart(); });
+            dotsWrap.appendChild(b);
+            return b;
+        });
+        stage.appendChild(dotsWrap);
+
+        function mkArrow(dir, label) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'slider-arrow ' + dir;
+            b.setAttribute('aria-label', label);
+            b.innerHTML = dir === 'prev' ? '&lsaquo;' : '&rsaquo;';
+            b.addEventListener('click', function () { go(i + (dir === 'next' ? 1 : -1)); restart(); });
+            stage.appendChild(b);
+        }
+        mkArrow('prev', 'Previous image');
+        mkArrow('next', 'Next image');
+
+        function go(n) {
+            i = (n + imgs.length) % imgs.length;
+            imgs.forEach(function (im, k) { im.classList.toggle('active', k === i); });
+            dots.forEach(function (d, k) { d.classList.toggle('active', k === i); });
+        }
+        function restart() {
+            if (timer) clearInterval(timer);
+            timer = setInterval(function () { go(i + 1); }, 5000);
+        }
+        if (!reduceMotion) {
+            stage.addEventListener('mouseenter', function () { if (timer) clearInterval(timer); });
+            stage.addEventListener('mouseleave', restart);
+            restart();
+        }
+    });
+    }
+    window.SuvastuSliders = initSliders;
+    initSliders();
 
     /* ---------- Hero title reveal ---------- */
     var heroTitle = document.querySelector('.hero-title');
