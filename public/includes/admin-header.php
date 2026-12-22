@@ -20,6 +20,7 @@ if ($isSuperPanel) {
 } else {
     $navItems = [
         ['dashboard.php', 'Dashboard'],
+        ['hero.php', 'Hero Media'],
         ['projects.php', 'Projects'],
         ['leads.php', 'Leads CRM'],
         ['queries.php', 'Landowner Queries'],
@@ -43,7 +44,7 @@ if ($isSuperPanel) {
 <body class="admin-body">
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <div class="admin-brand"><span class="brand-mark">S</span> Suvastu</div>
+        <div class="admin-brand"><img class="admin-logo" src="<?= asset('img/suvastu_logo.webp') ?>" alt="Suvastu Real Estate"></div>
         <nav>
             <?php foreach ($navItems as [$href, $label]): ?>
                 <a href="<?= e($adminBase . $href) ?>"><?= e($label) ?></a>

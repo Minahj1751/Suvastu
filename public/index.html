@@ -249,6 +249,14 @@ html.dark .theme-toggle .knob::after { transform: scale(.78); }
     position: absolute; inset: 0; width: 100%; height: 100%;
     object-fit: cover; will-change: transform;
 }
+.hero-media .slides { position: absolute; inset: 0; }
+.hero-media .slide {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0; transition: opacity .9s var(--ease-in-out, ease);
+}
+.hero-media .slide.active { opacity: 1; }
+.hero-media .slider-dots { bottom: 110px; }
+@media (max-width: 720px) { .hero-media .slider-arrow { display: none; } }
 .hero-shade {
     position: absolute; inset: 0;
     background: linear-gradient(to bottom,
@@ -2238,7 +2246,9 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
 
     /* ---------- Split text (.split-target) ---------- */
     // Server emits <span class="split-target" data-split>text</span>; we wrap words.
-    document.querySelectorAll('[data-split]').forEach(function (el) {
+    function splitWords(el) {
+        if (el.hasAttribute('data-split-done')) return;
+        el.setAttribute('data-split-done', '1');
         var text = el.textContent;
         el.textContent = '';
         el.setAttribute('aria-label', text);
@@ -2252,7 +2262,11 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
             el.appendChild(wrap);
             el.appendChild(document.createTextNode(' '));
         });
-    });
+    }
+    window.SuvastuSplitWords = function (scope) {
+        (scope || document).querySelectorAll('[data-split]:not([data-split-done])').forEach(splitWords);
+    };
+    window.SuvastuSplitWords(document);
     var splitInView = document.querySelectorAll('.split-onview, .page-intro, .project-hero');
     if (splitInView.length) {
         if (reduceMotion || !('IntersectionObserver' in window)) {
@@ -2434,14 +2448,15 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
 
     /* ---------- Hero image slider (auto-advance every 5s) ---------- */
     function initSliders() {
-    document.querySelectorAll('.parallax-media .slides:not([data-slider-init])').forEach(function (slides) {
+    document.querySelectorAll('.parallax-media .slides:not([data-slider-init]), .hero-media .slides:not([data-slider-init])').forEach(function (slides) {
         slides.setAttribute('data-slider-init', '1');
         var imgs = Array.prototype.slice.call(slides.querySelectorAll('.slide'));
         if (!imgs.length) return;
         imgs[0].classList.add('active');
         if (imgs.length < 2) return;
 
-        var stage = slides.closest('.parallax-media');
+        var stage = slides.closest('.parallax-media') || slides.closest('.hero-media');
+        var interval = parseInt(slides.getAttribute('data-interval') || '5000', 10) || 5000;
         var i = 0;
         var timer = null;
 
@@ -2477,7 +2492,7 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
         }
         function restart() {
             if (timer) clearInterval(timer);
-            timer = setInterval(function () { go(i + 1); }, 5000);
+            timer = setInterval(function () { go(i + 1); }, interval);
         }
         if (!reduceMotion) {
             stage.addEventListener('mouseenter', function () { if (timer) clearInterval(timer); });
@@ -2575,6 +2590,47 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
         if (capEl && list[0]) capEl.textContent = list[0].name + ' — ' + list[0].location_name;
     }
 
+    function applyHero(s) {
+        var media = document.querySelector('.hero-media');
+        if (!media) return;
+        var mode = s.hero_mode === 'images' ? 'images' : 'video';
+        var imgs = [];
+        try { imgs = JSON.parse(s.hero_images || '[]'); } catch (e) { imgs = []; }
+        if (!Array.isArray(imgs)) imgs = [];
+
+        if (mode === 'images' && imgs.length) {
+            media.innerHTML = '<div class="slides" data-interval="3000">' + imgs.map(function (p, i) {
+                return '<img class="slide' + (i === 0 ? ' active' : '') + '" src="' + SUV.api('file.php?path=' + encodeURIComponent(p)) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>';
+            }).join('') + '</div>';
+            if (window.SuvastuSliders) window.SuvastuSliders();
+            return;
+        }
+        if (mode === 'video' && s.hero_video) {
+            media.innerHTML = '<video autoplay muted loop playsinline preload="auto" poster="' + SUV.asset('img/skyline-avenue.webp') + '" aria-hidden="true">' +
+                '<source src="' + SUV.api('file.php?path=' + encodeURIComponent(s.hero_video)) + '"></video>';
+        }
+        // otherwise keep the default cinematic video markup
+
+        var tagP = document.querySelector('.hero-foot p[data-setting="hero_subtitle"]');
+        if (tagP) tagP.style.display = s.hero_show_subtitle === '0' ? 'none' : '';
+
+        var titleEl = document.querySelector('.hero-title');
+        if (titleEl && s.hero_show_title === '0') titleEl.style.display = 'none';
+        if (titleEl && s.hero_title && s.hero_show_title !== '0') {
+            var lines = String(s.hero_title).split(/\r\n|\r|\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+            if (lines.length) {
+                var last = lines.length - 1;
+                titleEl.innerHTML = lines.map(function (line, i) {
+                    var cls = i === last && last > 0 ? 'dim' : (i > 0 ? 'indent' : '');
+                    return '<span class="line"><span' + (cls ? ' class="' + cls + '"' : '') + ' data-split>' + SUV.esc(line) + '</span></span>';
+                }).join('');
+                titleEl.setAttribute('aria-label', lines.join(' '));
+                if (window.SuvastuSplitWords) window.SuvastuSplitWords(titleEl);
+                titleEl.querySelectorAll('[data-split]').forEach(function (el) { el.classList.add('split-animate'); });
+            }
+        }
+    }
+
     function updateStats(s) {
         document.querySelectorAll('.stat-item').forEach(function (item) {
             var key = item.getAttribute('data-stat');
@@ -2589,6 +2645,7 @@ html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; }
     }
 
     SUV.ready.then(function (settings) {
+        applyHero(settings);
         updateStats(settings);
         return fetch(SUV.api('projects/index.php?per_page=12'), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json(); })

@@ -39,7 +39,7 @@ if (request_method() === 'POST') {
 <body>
 <div class="auth-wrap">
     <div class="auth-card">
-        <div class="brand-row"><span class="brand-mark">S</span></div>
+        <div class="brand-row"><img class="auth-logo" src="<?= asset('img/suvastu_logo.webp') ?>" alt="Suvastu Real Estate"></div>
         <h1>Admin Login</h1>
         <?php if (isset($_GET['expired'])): ?><div class="alert alert-info">Your session expired. Please log in again.</div><?php endif; ?>
         <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>

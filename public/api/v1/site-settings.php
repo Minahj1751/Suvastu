@@ -11,6 +11,7 @@ $keys = [
     'contact_address', 'company_address', 'office_hours', 'whatsapp_number',
     'map_embed_url', 'founded_year', 'stat_years', 'stat_projects',
     'stat_residents', 'meta_description_home',
+    'hero_mode', 'hero_video', 'hero_images', 'hero_show_subtitle', 'hero_show_title', 'hero_title',
 ];
 
 $settings = SettingsRepository::all();

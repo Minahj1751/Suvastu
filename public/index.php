@@ -26,12 +26,32 @@ include __DIR__ . '/includes/site-header.php';
 ?>
 
 <!-- ============ HERO ============ -->
+<?php
+$heroMode = ($settings['hero_mode'] ?? 'video') === 'images' ? 'images' : 'video';
+$heroVideoPath = trim((string)($settings['hero_video'] ?? ''));
+$heroImgList = json_decode((string)($settings['hero_images'] ?? '[]'), true);
+$heroImgList = is_array($heroImgList) ? array_values(array_filter($heroImgList)) : [];
+$useHeroImages = $heroMode === 'images' && !empty($heroImgList);
+$useHeroVideo = !$useHeroImages && $heroVideoPath !== '';
+?>
 <section class="hero" aria-label="Introduction">
     <div class="hero-media grain">
+        <?php if ($useHeroImages): ?>
+        <div class="slides" data-interval="3000">
+            <?php foreach ($heroImgList as $hi => $hp): ?>
+            <img class="slide<?= $hi === 0 ? ' active' : '' ?>" src="<?= e(url('api/v1/file.php?path=' . rawurlencode($hp))) ?>" alt="<?= e($siteName) ?>"<?= $hi === 0 ? '' : ' loading="lazy"' ?>>
+            <?php endforeach; ?>
+        </div>
+        <?php elseif ($useHeroVideo): ?>
+        <video autoplay muted loop playsinline preload="auto" poster="<?= asset('img/skyline-avenue.webp') ?>" aria-hidden="true">
+            <source src="<?= e(url('api/v1/file.php?path=' . rawurlencode($heroVideoPath))) ?>">
+        </video>
+        <?php else: ?>
         <video autoplay muted loop playsinline preload="auto" poster="<?= asset('img/skyline-avenue.webp') ?>" aria-hidden="true">
             <source src="<?= asset('video/suvastu-hero-cinematic-mobile.mp4') ?>" type="video/mp4" media="(max-width: 767px)">
             <source src="<?= asset('video/suvastu-hero-cinematic.mp4') ?>" type="video/mp4">
         </video>
+        <?php endif; ?>
         <div class="hero-shade"></div>
     </div>
     <div class="hero-content">
@@ -40,13 +60,23 @@ include __DIR__ . '/includes/site-header.php';
             <span class="rule" aria-hidden="true"></span>
             <span class="eyebrow">Dhaka, Bangladesh</span>
         </div>
-        <h1 class="hero-title" aria-label="Building legacy, since <?= e($settings['founded_year'] ?? '1994') ?>.">
-            <span class="line"><span data-split>Building</span></span>
-            <span class="line"><span class="indent" data-split>legacy,</span></span>
-            <span class="line"><span class="dim" data-split>since <?= e($settings['founded_year'] ?? '1994') ?>.</span></span>
+        <?php
+        $heroTitleRaw = trim((string)($settings['hero_title'] ?? ''));
+        if ($heroTitleRaw === '') $heroTitleRaw = 'Building legacy,' . "\n" . 'since ' . ($settings['founded_year'] ?? '1994') . '.';
+        $heroLines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $heroTitleRaw)), fn($l) => $l !== ''));
+        $heroLast = count($heroLines) - 1;
+        ?>
+        <?php if (($settings['hero_show_title'] ?? '1') !== '0'): ?>
+        <h1 class="hero-title" aria-label="<?= e(implode(' ', $heroLines)) ?>">
+            <?php foreach ($heroLines as $li => $heroLine): ?>
+            <span class="line"><span<?= $li === $heroLast && $heroLast > 0 ? ' class="dim"' : ($li > 0 ? ' class="indent"' : '') ?> data-split><?= e($heroLine) ?></span></span>
+            <?php endforeach; ?>
         </h1>
+        <?php endif; ?>
         <div class="hero-foot">
+            <?php if (($settings['hero_show_subtitle'] ?? '1') !== '0'): ?>
             <p><?= e($settings['hero_subtitle'] ?? 'Creating spaces that become part of the city — guided by location, considered design and three decades of trust.') ?></p>
+            <?php endif; ?>
             <a class="scroll-cue" href="#index">
                 <span class="eyebrow">Scroll to explore</span>
                 <span class="track" aria-hidden="true"></span>

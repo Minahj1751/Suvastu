@@ -15,7 +15,7 @@ if (Auth::check()) redirect(url('admin/dashboard.php'));
 <body>
 <div class="auth-wrap">
     <div class="auth-card">
-        <div class="brand-row"><span class="brand-mark">S</span></div>
+        <div class="brand-row"><img class="auth-logo" src="<?= asset('img/suvastu_logo.webp') ?>" alt="Suvastu Real Estate"></div>
         <h1>Reset Password</h1>
         <div id="stepEmail">
             <p class="muted" style="font-size:.9rem">Enter your registered admin email. We will send a 6-digit code.</p>

@@ -92,7 +92,9 @@
 
     /* ---------- Split text (.split-target) ---------- */
     // Server emits <span class="split-target" data-split>text</span>; we wrap words.
-    document.querySelectorAll('[data-split]').forEach(function (el) {
+    function splitWords(el) {
+        if (el.hasAttribute('data-split-done')) return;
+        el.setAttribute('data-split-done', '1');
         var text = el.textContent;
         el.textContent = '';
         el.setAttribute('aria-label', text);
@@ -106,7 +108,11 @@
             el.appendChild(wrap);
             el.appendChild(document.createTextNode(' '));
         });
-    });
+    }
+    window.SuvastuSplitWords = function (scope) {
+        (scope || document).querySelectorAll('[data-split]:not([data-split-done])').forEach(splitWords);
+    };
+    window.SuvastuSplitWords(document);
     var splitInView = document.querySelectorAll('.split-onview, .page-intro, .project-hero');
     if (splitInView.length) {
         if (reduceMotion || !('IntersectionObserver' in window)) {
@@ -288,14 +294,15 @@
 
     /* ---------- Hero image slider (auto-advance every 5s) ---------- */
     function initSliders() {
-    document.querySelectorAll('.parallax-media .slides:not([data-slider-init])').forEach(function (slides) {
+    document.querySelectorAll('.parallax-media .slides:not([data-slider-init]), .hero-media .slides:not([data-slider-init])').forEach(function (slides) {
         slides.setAttribute('data-slider-init', '1');
         var imgs = Array.prototype.slice.call(slides.querySelectorAll('.slide'));
         if (!imgs.length) return;
         imgs[0].classList.add('active');
         if (imgs.length < 2) return;
 
-        var stage = slides.closest('.parallax-media');
+        var stage = slides.closest('.parallax-media') || slides.closest('.hero-media');
+        var interval = parseInt(slides.getAttribute('data-interval') || '5000', 10) || 5000;
         var i = 0;
         var timer = null;
 
@@ -331,7 +338,7 @@
         }
         function restart() {
             if (timer) clearInterval(timer);
-            timer = setInterval(function () { go(i + 1); }, 5000);
+            timer = setInterval(function () { go(i + 1); }, interval);
         }
         if (!reduceMotion) {
             stage.addEventListener('mouseenter', function () { if (timer) clearInterval(timer); });
