@@ -5,15 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Project — Suvastu Real Estate</title>
 <meta name="description" content="Suvastu project details.">
-<meta name="theme-color" content="#0e1a2b">
+<meta name="theme-color" content="#1062ab">
 <link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon-48.png">
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="preload" href="assets/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.add('js');try{if(localStorage.getItem('suvastu-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<script>document.documentElement.classList.add('js');document.documentElement.classList.add('loading');try{if(localStorage.getItem('suvastu-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body data-page="project">
+<div class="preloader" id="preloader" aria-hidden="true">
+    <div class="pl-mark">
+        <span class="pl-glow" aria-hidden="true"></span>
+        <img class="preloader-logo" src="assets/img/suvastu_logo.webp" alt="" width="218" height="39">
+    </div>
+    <p class="pl-tag">Crafting spaces, building dreams</p>
+    <div class="pl-bar" aria-hidden="true"><i></i></div>
+</div>
 <a class="skip-link" href="#main">Skip to content</a>
 <div id="siteHeaderMount"></div>
 
@@ -25,9 +33,12 @@
 
 <div id="siteFooterMount"></div>
 <script src="assets/js/site-static.js"></script>
+<script src="assets/js/contact-bar.js"></script>
 <script src="assets/js/site.js"></script>
 <script src="assets/js/lightbox.js"></script>
 <script src="assets/js/static/project.js"></script>
 <script src="assets/js/cursor.js"></script>
+<script src="assets/js/preloader.js"></script>
+<script src="assets/js/scrollbar.js"></script>
 </body>
 </html>

@@ -4,21 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
+<script>document.documentElement.classList.add('js');document.documentElement.classList.add('loading')</script>
 <title>Page not found — Suvastu Real Estate</title>
 <link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon-48.png">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
+<div class="preloader" id="preloader" aria-hidden="true">
+    <div class="pl-mark">
+        <span class="pl-glow" aria-hidden="true"></span>
+        <img class="preloader-logo" src="assets/img/suvastu_logo.webp" alt="" width="218" height="39">
+    </div>
+    <p class="pl-tag">Crafting spaces, building dreams</p>
+    <div class="pl-bar" aria-hidden="true"><i></i></div>
+</div>
 <main class="page-intro" style="min-height:100svh;display:grid;align-items:center">
     <div class="wrap" style="display:block">
         <a href="{{base}}"><img src="assets/img/suvastu_logo.webp" alt="Suvastu Real Estate" height="39"></a>
         <h1 style="margin-top:56px">Page not found</h1>
         <p class="lead">The address may have changed, or the page may no longer exist.</p>
         <p style="margin-top:32px;display:flex;flex-wrap:wrap;gap:12px">
-            <a class="btn" style="background:#fff;color:#0e1a2b" href="{{base}}">Back to home</a>
+            <a class="btn" style="background:#fff;color:#1062ab" href="{{base}}">Back to home</a>
             <a class="btn" style="background:transparent;border-color:rgba(255,255,255,.5)" href="{{base}}projects.html">See all projects</a>
         </p>
     </div>
 </main>
+<script src="{{base}}assets/js/contact-bar.js"></script>
+<script src="{{base}}assets/js/preloader.js"></script>
+<script src="{{base}}assets/js/scrollbar.js"></script>
 </body>
 </html>
