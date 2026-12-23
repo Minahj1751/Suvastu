@@ -1,34 +1,29 @@
 <?php
-// Renders one editorial project card. Expects $p (project row); index via $p['_index'] or $index.
+// Renders one project card. Expects $p (project row) and optionally $index (position in the list).
+// Keep in step with SITE.projectCard() in assets/js/site-static.js, which draws the same card in the browser.
 $index = $p['_index'] ?? ($index ?? 0);
-$slug = $p['slug'] ?? '';
-$href = url('project/' . rawurlencode($slug));
-$img = $p['cover_image_url'] ?? null;
+$href = url('project/' . rawurlencode($p['slug'] ?? ''));
 $statusLabel = ['ongoing' => 'Ongoing', 'upcoming' => 'Upcoming', 'completed' => 'Completed'][$p['status'] ?? ''] ?? ($p['status'] ?? '');
 $typeLabel = ['residential' => 'Residential', 'commercial' => 'Commercial', 'residential_commercial' => 'Residential cum Commercial'][$p['category'] ?? ''] ?? ($p['category'] ?? '');
 $location = $p['location_name'] ?? '';
 $name = $p['name'] ?? '';
 $short = $p['short_description'] ?? '';
-$offset = $index % 3 === 1 ? ' reveal d2 offset-md' : ' reveal' . ($index % 3 === 2 ? ' d1' : '');
 ?>
-<article class="project-card-wrap<?= $offset ?>">
+<article class="project-card-wrap reveal rise" style="--d:<?= $index % 3 * 0.1 ?>s">
     <a class="project-card" href="<?= e($href) ?>">
         <div class="media">
-            <?php if ($img): ?>
-                <img src="<?= e($img) ?>" alt="<?= e($name . ', ' . $location) ?> — architectural rendering" loading="<?= $index < 3 ? 'eager' : 'lazy' ?>">
+            <?php if (!empty($p['cover_image_url'])): ?>
+                <img src="<?= e($p['cover_image_large'] ?? $p['cover_image_url']) ?>"<?php if (!empty($p['cover_image_srcset'])): ?> srcset="<?= e($p['cover_image_srcset']) ?>" sizes="(min-width: 1200px) 420px, (min-width: 640px) 46vw, 92vw"<?php endif; ?> alt="<?= e($name . ', ' . $location) ?> — architectural rendering" width="800" height="800" loading="<?= $index < 3 ? 'eager' : 'lazy' ?>" decoding="async">
             <?php else: ?>
-                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);font-size:.85rem">No image</div>
+                <div class="no-image">No image</div>
             <?php endif; ?>
-            <span class="status"><?= e(ucfirst($statusLabel)) ?></span>
-            <span class="view-badge" aria-hidden="true">View</span>
+            <span class="status status-<?= e($p['status'] ?? 'none') ?>"><?= e($statusLabel) ?></span>
         </div>
-        <div class="meta">
-            <div>
-                <p class="loc"><?= str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) ?> — <?= e($location) ?></p>
-                <h3>Suvastu <em><?= e($name) ?></em></h3>
-            </div>
-            <p class="ptype"><?= e($typeLabel) ?></p>
+        <div class="body">
+            <p class="loc"><?= str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) ?> — <?= e($location) ?></p>
+            <h3>Suvastu <em><?= e($name) ?></em></h3>
+            <?php if ($short): ?><p class="desc"><?= e(mb_strimwidth($short, 0, 110, '…')) ?></p><?php endif; ?>
+            <div class="foot"><span class="ptype"><?= e($typeLabel) ?></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
-        <?php if ($short): ?><p class="muted" style="margin-top:8px;font-size:.875rem"><?= e(mb_strimwidth($short, 0, 110, '…')) ?></p><?php endif; ?>
     </a>
 </article>

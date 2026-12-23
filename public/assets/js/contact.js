@@ -34,6 +34,9 @@
             var s = document.createElement('span');
             s.className = 'error'; s.textContent = msg;
             f.appendChild(s);
+            input.setAttribute('aria-invalid', 'true');
+        } else {
+            input.removeAttribute('aria-invalid');
         }
     }
 
@@ -67,9 +70,10 @@
         if (!phone.value.trim()) { setError(phone, 'Please enter your phone number.'); ok = false; }
         else if (!/^[+0-9][0-9\s\-()]{7,19}$/.test(phone.value.trim())) { setError(phone, 'Please enter a valid phone number.'); ok = false; }
         if (email.value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)) { setError(email, 'Please enter a valid email.'); ok = false; }
-        if (!ok) return;
+        if (!ok) { var bad = form.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
 
         btn.disabled = true;
+        btn.classList.add('is-busy');
         status.textContent = '';
         status.className = '';
 
@@ -112,16 +116,19 @@
             if (res.ok && res.body.success) {
                 form.hidden = true;
                 success.hidden = false;
+                success.setAttribute('tabindex', '-1');
+                success.focus({ preventScroll: true });
+                success.scrollIntoView({ block: 'center' });
             } else {
                 status.textContent = res.body.message || 'Something went wrong. Please try again.';
-                status.className = 'form-note';
-                status.style.color = 'var(--destructive)';
+                status.className = 'form-status err';
             }
         }).catch(function () {
             status.textContent = 'Network error. Please try again.';
-            status.style.color = 'var(--destructive)';
+            status.className = 'form-status err';
         }).finally(function () {
             btn.disabled = false;
+            btn.classList.remove('is-busy');
         });
     });
 

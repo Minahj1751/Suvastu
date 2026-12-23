@@ -10,6 +10,8 @@ function e(?string $s): string
 function json_response($data, int $status = 200): void
 {
     http_response_code($status);
+    // Apache's mod_php turns codes it has no name for into 500, so spell this one out
+    if ($status === 419) header('HTTP/1.1 419 Page Expired', true, 419);
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -89,12 +91,47 @@ function base_url(): string
 
 function asset(string $path): string
 {
-    return base_url() . '/assets/' . ltrim($path, '/');
+    $path = ltrim($path, '/');
+    // CSS and JS are cached for a year; the file's timestamp in the URL makes updates show at once
+    $v = preg_match('/\.(css|js)$/', $path) ? '?v=' . (@filemtime(SUVASTU_PUBLIC . '/assets/' . $path) ?: '1') : '';
+    return base_url() . '/assets/' . $path . $v;
 }
 
 function url(string $path = ''): string
 {
     return base_url() . '/' . ltrim($path, '/');
+}
+
+/** Absolute site origin + base path, no trailing slash. APP_URL wins when set. */
+function absolute_base(): string
+{
+    $app = rtrim((string)Config::get('APP_URL', ''), '/');
+    if ($app !== '') return $app;
+    return (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . base_url();
+}
+
+/**
+ * PHP silently discards the whole body when an upload is larger than
+ * post_max_size, which would otherwise surface as "Name is required".
+ */
+function reject_oversized_upload(): void
+{
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0 && !$_POST && !$_FILES
+        && str_starts_with(strtolower((string)($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data')) {
+        json_error('The upload is larger than this server allows (post_max_size is ' . ini_get('post_max_size')
+            . '). Use smaller files or raise the PHP upload limits.', 413);
+    }
+}
+
+/** Human-readable reason for a failed file upload. */
+function upload_error_message(int $code): string
+{
+    return match ($code) {
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'The file is larger than this server allows (upload_max_filesize is ' . ini_get('upload_max_filesize') . ').',
+        UPLOAD_ERR_PARTIAL => 'The upload was interrupted. Please try again.',
+        UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE => 'The server could not save the file. Check disk space and folder permissions.',
+        default => 'Upload failed or no file received.',
+    };
 }
 
 /** Slugify a project name. */

@@ -45,9 +45,13 @@ final class Config
             [$k, $v] = explode('=', $line, 2);
             $k = trim($k);
             $v = trim($v);
-            // Strip surrounding quotes
-            if (strlen($v) >= 2 && ($v[0] === '"' || $v[0] === "'") && $v[0] === substr($v, -1)) {
-                $v = substr($v, 1, -1);
+            if ($v !== '' && ($v[0] === '"' || $v[0] === "'")) {
+                // Quoted value: take everything up to the closing quote
+                $end = strpos($v, $v[0], 1);
+                $v = $end === false ? substr($v, 1) : substr($v, 1, $end - 1);
+            } else {
+                // Unquoted value: drop an inline comment (" # like this")
+                $v = trim((string)preg_replace('/(^|\s+)#.*$/', '', $v));
             }
             self::$env[$k] = $v;
             // Also export to getenv so libraries can read it

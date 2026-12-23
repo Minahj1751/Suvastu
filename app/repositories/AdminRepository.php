@@ -11,6 +11,12 @@ final class AdminRepository
         return Database::one('SELECT id, name, email, role, status, last_login_at, created_at FROM admins WHERE id = ?', [$id]);
     }
 
+    /** Stored password hash only — never included in find()/all(). */
+    public static function passwordHash(int $id): string
+    {
+        return (string)(Database::one('SELECT password_hash FROM admins WHERE id = ?', [$id])['password_hash'] ?? '');
+    }
+
     public static function all(): array
     {
         return Database::all('SELECT id, name, email, role, status, last_login_at, created_at FROM admins ORDER BY id');

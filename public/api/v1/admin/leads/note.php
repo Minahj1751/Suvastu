@@ -2,13 +2,13 @@
 // POST /api/v1/admin/leads/note.php      {lead_id, note}
 // POST /api/v1/admin/leads/followup.php  {lead_id, note?, followup_at?}
 // PATCH /api/v1/admin/leads/followup-done.php {id}
-require_once dirname(__DIR__, 6) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 5) . '/app/bootstrap.php';
 
 $admin = Auth::requireRole([Auth::ROLE_ADMIN, Auth::ROLE_SUPER]);
 if (request_method() !== 'POST' && request_method() !== 'PATCH') json_error('Method not allowed.', 405);
 Csrf::verifyApiOrFail();
 $in = request_input();
-$script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+$script = $leadAction ?? 'note.php'; // followup.php / followup-done.php set $leadAction and include this file
 
 if (in_array($script, ['note.php', 'followup.php'], true)) {
     $leadId = (int)($in['lead_id'] ?? 0);

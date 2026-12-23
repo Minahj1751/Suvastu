@@ -26,7 +26,7 @@ final class Csrf
     public static function verifyOrFail(): void
     {
         if (!self::check()) {
-            http_response_code(419);
+            header('HTTP/1.1 419 Page Expired', true, 419);
             exit('Invalid or expired form token. Please go back and try again.');
         }
     }

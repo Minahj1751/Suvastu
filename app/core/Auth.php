@@ -75,7 +75,10 @@ final class Auth
         $_SESSION['last_activity'] = time();
 
         $u = self::user();
-        if (!$u) self::deny($api, 'Authentication required.');
+        if (!$u) {
+            unset($_SESSION['last_activity']);
+            self::deny($api, 'Authentication required.');
+        }
         return $u;
     }
 
@@ -99,8 +102,8 @@ final class Auth
         if ($api) {
             json_error($msg, $status);
         }
-        flash('error', $msg);
-        redirect(url('admin/login.php'));
+        // logout() destroys the session, so the reason travels in the URL instead of a flash
+        redirect(url('admin/login.php' . (str_starts_with($msg, 'Session expired') ? '?expired=1' : '')));
     }
 
     public static function logout(): void
@@ -116,8 +119,9 @@ final class Auth
     /** Invalidate all sessions for an admin (e.g. after password change). */
     public static function bumpSessionVersion(int $adminId): void
     {
+        // Sessions opened before any row exists carry version 1, so the first bump must be 2.
         Database::run(
-            'INSERT INTO session_versions (admin_id, version) VALUES (?, 1)
+            'INSERT INTO session_versions (admin_id, version) VALUES (?, 2)
              ON DUPLICATE KEY UPDATE version = version + 1',
             [$adminId]
         );

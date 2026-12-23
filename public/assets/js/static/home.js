@@ -28,23 +28,20 @@
     }
 
     function renderMarquee(places) {
-        if (!track) return;
-        var html = '';
-        places.concat(places).forEach(function (place) {
-            html += '<span>' + SUV.esc(place) + '<span class="dot"></span></span>';
-        });
-        track.innerHTML = html;
+        if (track && window.SuvastuMarquee) window.SuvastuMarquee(track, places);
     }
 
     var allProjects = [];
+    var totalProjects = 0;
     var searchInput = document.getElementById('projectSearchInput');
 
     function renderFeatured(list) {
         if (!featured) return;
         featured.innerHTML = list.length
             ? list.map(function (p, i) { return SUV.projectCard(p, i); }).join('')
-            : '<p class="empty-state">No projects match your search.</p>';
-        if (countEl) countEl.textContent = String(allProjects.length);
+            : '<p class="empty-state">' + (allProjects.length ? 'No projects match your search.' : 'No projects published yet. Check back soon.') + '</p>';
+        if (countEl) countEl.textContent = String(totalProjects);
+        if (window.SuvastuReveal) window.SuvastuReveal(featured);
     }
 
     function applySearch() {
@@ -55,6 +52,12 @@
             return hay.indexOf(q) !== -1;
         });
         renderFeatured(matches);
+    }
+
+    // Middle size from the srcset is plenty for the small previews
+    function small(p) {
+        var m = p && p.cover_image_srcset && p.cover_image_srcset.match(/(\S+) 800w/);
+        return m ? m[1] : '';
     }
 
     function renderIndex(list) {
@@ -68,9 +71,9 @@
             if (items[i]) {
                 items[i].setAttribute('data-caption', cap);
                 var th = items[i].querySelector('.thumb-m img');
-                if (th) th.src = src;
+                if (th) th.src = small(p) || src;
             }
-            if (slides[i]) slides[i].src = src;
+            if (slides[i]) slides[i].src = small(p) || src;
         }
         if (capEl && list[0]) capEl.textContent = list[0].name + ' — ' + list[0].location_name;
     }
@@ -83,19 +86,32 @@
         try { imgs = JSON.parse(s.hero_images || '[]'); } catch (e) { imgs = []; }
         if (!Array.isArray(imgs)) imgs = [];
 
+        // Text settings apply in every mode (they used to be skipped for image slideshows)
+        applyHeroText(s);
+
+        var file = function (p, w) { return SUV.api('file.php?path=' + encodeURIComponent(p) + (w ? '&w=' + w : '')); };
         if (mode === 'images' && imgs.length) {
-            media.innerHTML = '<div class="slides" data-interval="3000">' + imgs.map(function (p, i) {
-                return '<img class="slide' + (i === 0 ? ' active' : '') + '" src="' + SUV.api('file.php?path=' + encodeURIComponent(p)) + '" alt=""' + (i ? ' loading="lazy"' : '') + '>';
-            }).join('') + '</div>';
+            media.querySelectorAll('video').forEach(function (v) { v.remove(); });
+            media.insertAdjacentHTML('afterbegin', '<div class="slides" data-interval="3000">' + imgs.map(function (p, i) {
+                var srcset = file(p, 800) + ' 800w, ' + file(p, 1200) + ' 1200w, ' + file(p, 1800) + ' 1800w';
+                return '<img class="slide' + (i === 0 ? ' active' : '') + '" src="' + file(p, 1800) + '" srcset="' + srcset + '" sizes="100vw" alt=""' + (i ? ' loading="lazy"' : ' fetchpriority="high"') + '>';
+            }).join('') + '</div>');
             if (window.SuvastuSliders) window.SuvastuSliders();
             return;
         }
         if (mode === 'video' && s.hero_video) {
-            media.innerHTML = '<video autoplay muted loop playsinline preload="auto" poster="' + SUV.asset('img/skyline-avenue.webp') + '" aria-hidden="true">' +
-                '<source src="' + SUV.api('file.php?path=' + encodeURIComponent(s.hero_video)) + '"></video>';
+            var video = media.querySelector('video');
+            if (video) {
+                video.innerHTML = '<source src="' + file(s.hero_video) + '">';
+                video.load();
+                var play = video.play();
+                if (play && play.catch) play.catch(function () { /* autoplay blocked: the poster stays */ });
+            }
         }
         // otherwise keep the default cinematic video markup
+    }
 
+    function applyHeroText(s) {
         var tagP = document.querySelector('.hero-foot p[data-setting="hero_subtitle"]');
         if (tagP) tagP.style.display = s.hero_show_subtitle === '0' ? 'none' : '';
 
@@ -111,7 +127,6 @@
                 }).join('');
                 titleEl.setAttribute('aria-label', lines.join(' '));
                 if (window.SuvastuSplitWords) window.SuvastuSplitWords(titleEl);
-                titleEl.querySelectorAll('[data-split]').forEach(function (el) { el.classList.add('split-animate'); });
             }
         }
     }
@@ -129,25 +144,33 @@
         });
     }
 
-    SUV.ready.then(function (settings) {
-        applyHero(settings);
-        updateStats(settings);
-        return fetch(SUV.api('projects/index.php?per_page=12'), { headers: { 'Accept': 'application/json' } })
+    function show(projects, total) {
+        allProjects = projects;
+        totalProjects = total;
+        renderFeatured(projects.slice(0, 3));
+        renderMarquee(placesFrom(projects));
+        renderIndex(projects);
+    }
+
+    if (SUV.boot.settings) {
+        applyHero(SUV.settings);
+        updateStats(SUV.settings);
+    } else {
+        SUV.ready.then(function (settings) { applyHero(settings); updateStats(settings); });
+    }
+
+    if (SUV.boot.projects) {
+        show(SUV.boot.projects.projects, SUV.boot.projects.total);
+    } else {
+        if (featured) featured.innerHTML = SUV.skeletons(3);
+        fetch(SUV.api('projects/index.php?per_page=50'), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json(); })
             .then(function (res) {
-                var projects = (res && res.success && res.data && res.data.projects) ? res.data.projects : [];
-                allProjects = projects;
-                renderFeatured(projects.slice(0, 3));
-                renderMarquee(placesFrom(projects));
-                renderIndex(projects);
+                var d = (res && res.success && res.data) || {};
+                show(d.projects || [], d.total_count || 0);
             })
-            .catch(function () {
-                allProjects = [];
-                renderFeatured([]);
-                renderMarquee(FALLBACK_PLACES);
-                renderIndex([]);
-            });
-    });
+            .catch(function () { show([], 0); });
+    }
 
     if (searchInput) {
         searchInput.addEventListener('input', applySearch);

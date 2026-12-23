@@ -31,23 +31,7 @@ final class LeadRepository
 
     public static function list(array $f, int $page = 1, int $perPage = 25): array
     {
-        $where = ['1=1'];
-        $params = [];
-        if (!empty($f['status']) && in_array($f['status'], self::STATUSES, true)) {
-            $where[] = 'l.lead_status = ?'; $params[] = $f['status'];
-        }
-        if (!empty($f['source']) && in_array($f['source'], self::SOURCES, true)) {
-            $where[] = 'l.source = ?'; $params[] = $f['source'];
-        }
-        if (!empty($f['q'])) {
-            $where[] = '(l.full_name LIKE ? OR l.phone LIKE ? OR l.email LIKE ?)';
-            $like = '%' . $f['q'] . '%';
-            array_push($params, $like, $like, $like);
-        }
-        if (!empty($f['assigned'])) {
-            $where[] = 'l.assigned_to = ?'; $params[] = (int)$f['assigned'];
-        }
-        $w = implode(' AND ', $where);
+        [$w, $params] = self::whereClause($f);
         $total = (int)(Database::one("SELECT COUNT(*) c FROM leads l WHERE $w", $params)['c'] ?? 0);
         $offset = ($page - 1) * $perPage;
         $rows = Database::all(
@@ -132,8 +116,9 @@ final class LeadRepository
     {
         [$where, $params] = self::whereClause($f);
         return Database::all(
-            "SELECT l.*, p.name AS project_name FROM leads l
+            "SELECT l.*, p.name AS project_name, a.name AS assignee_name FROM leads l
              LEFT JOIN projects p ON p.id = l.project_id
+             LEFT JOIN admins a ON a.id = l.assigned_to
              WHERE $where ORDER BY l.created_at DESC LIMIT 10000",
             $params
         );
@@ -149,6 +134,7 @@ final class LeadRepository
             $where[] = '(l.full_name LIKE ? OR l.phone LIKE ? OR l.email LIKE ?)';
             $like = '%' . $f['q'] . '%'; array_push($params, $like, $like, $like);
         }
+        if (!empty($f['assigned'])) { $where[] = 'l.assigned_to = ?'; $params[] = (int)$f['assigned']; }
         return [implode(' AND ', $where), $params];
     }
 }

@@ -1,0 +1,9 @@
+# Suvastu: hand every request to the application's public folder.
+# Goes in public_html/.htaccess on the MAIN domain only, AFTER WordPress has been
+# moved out. Everything outside suvastu-app/public/ stays unreachable.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Leave SSL certificate renewal alone
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule ^(.*)$ suvastu-app/public/$1 [L]
+</IfModule>

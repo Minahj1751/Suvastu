@@ -47,6 +47,7 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    reject_oversized_upload();
     Csrf::verifyApiOrFail();
     $file = $_FILES['file'] ?? [];
     if (empty($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {

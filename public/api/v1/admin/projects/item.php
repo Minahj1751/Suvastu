@@ -28,6 +28,7 @@ if ($method === 'DELETE') {
 }
 
 if ($method === 'PUT' || $method === 'PATCH' || $method === 'POST') {
+    reject_oversized_upload();
     Csrf::verifyApiOrFail();
     $in = request_input();
     [$data, $errors] = ProjectInput::validate(array_merge($existing, $in));

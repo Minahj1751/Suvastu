@@ -38,7 +38,8 @@ final class ProjectRepository
              LIMIT ? OFFSET ?",
             array_merge($params, [$perPage, $offset])
         );
-        foreach ($rows as &$r) $r['cover_image_url'] = self::coverUrl($r['cover_image']);
+        foreach ($rows as &$r) $r += self::coverFields($r['cover_image']);
+        unset($r);
         return ['items' => $rows, 'total' => $total, 'page' => $page, 'per_page' => $perPage];
     }
 
@@ -46,22 +47,49 @@ final class ProjectRepository
     {
         $p = Database::one('SELECT * FROM projects WHERE id = ? AND is_published = 1', [$id]);
         if (!$p) return null;
-        $p['images'] = self::images($id);
-        $p['cover_image_url'] = self::coverUrl($p['cover_image']);
-        return $p;
+        return self::withMedia($p);
     }
 
     public static function findPublicBySlug(string $slug): ?array
     {
         $p = Database::one('SELECT * FROM projects WHERE slug = ? AND is_published = 1', [$slug]);
         if (!$p) return null;
-        $p['images'] = self::images((int)$p['id']);
-        $p['cover_image_url'] = self::coverUrl($p['cover_image']);
-        foreach ($p['images'] as &$im) {
-            $im['image_url'] = url('api/v1/file.php?path=' . rawurlencode($im['image_path']));
+        return self::withMedia($p);
+    }
+
+    /** Everything the public project page needs: gallery, brochure, units, next project. */
+    public static function publicDetail(array $p): array
+    {
+        unset($p['created_by']); // never leak internal fields publicly
+        if (!empty($p['brochure_path'])) {
+            $p['brochure_url'] = url('api/v1/file.php?path=' . rawurlencode($p['brochure_path']));
         }
-        unset($im);
+        $p['units'] = self::units((int)$p['id']);
+        $next = self::nextPublished((int)$p['id']);
+        $p['next'] = $next && (int)$next['id'] !== (int)$p['id'] ? $next : null;
         return $p;
+    }
+
+    /** Attach gallery images and responsive image URLs. */
+    private static function withMedia(array $p): array
+    {
+        $p += self::coverFields($p['cover_image']);
+        $p['images'] = array_map(function (array $im): array {
+            $im['image_url'] = url('api/v1/file.php?path=' . rawurlencode($im['image_path']));
+            $im['image_large'] = ImageService::url($im['image_path'], 1800);
+            $im['image_srcset'] = ImageService::srcset($im['image_path']);
+            return $im;
+        }, self::images((int)$p['id']));
+        return $p;
+    }
+
+    private static function coverFields(?string $path): array
+    {
+        return [
+            'cover_image_url' => self::coverUrl($path),
+            'cover_image_large' => ImageService::url($path, 1800),
+            'cover_image_srcset' => ImageService::srcset($path),
+        ];
     }
 
     /** Next published project (by id order) for the "next project" footer link. */
@@ -76,7 +104,7 @@ final class ProjectRepository
              WHERE is_published = 1 ORDER BY id ASC LIMIT 1',
             []
         );
-        if ($p) $p['cover_image_url'] = self::coverUrl($p['cover_image']);
+        if ($p) $p += self::coverFields($p['cover_image']);
         return $p;
     }
 
@@ -105,7 +133,7 @@ final class ProjectRepository
         }
         $w = implode(' AND ', $where);
         return Database::all(
-            "SELECT id, name, slug, category, status, location_name, is_published, created_at
+            "SELECT id, name, slug, category, status, location_name, cover_image, is_published, created_at
              FROM projects WHERE $w ORDER BY id DESC LIMIT 500",
             $params
         );
@@ -122,11 +150,13 @@ final class ProjectRepository
     {
         return (int)Database::insert(
             'INSERT INTO projects (name, slug, category, status, location_name, short_description,
-                description, cover_image, brochure_path, is_published, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                description, cover_image, brochure_path, is_published, tagline, unit_sizes,
+                storeys, meta_title, meta_description, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
              $d['short_description'], $d['description'], $d['cover_image'],
-             $d['brochure_path'] ?? null, $d['is_published'], $adminId]
+             $d['brochure_path'] ?? null, $d['is_published'], $d['tagline'] ?? null, $d['unit_sizes'] ?? null,
+             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null, $adminId]
         );
     }
 
@@ -134,10 +164,12 @@ final class ProjectRepository
     {
         Database::run(
             'UPDATE projects SET name=?, slug=?, category=?, status=?, location_name=?,
-                short_description=?, description=?, cover_image=?, brochure_path=?, is_published=? WHERE id=?',
+                short_description=?, description=?, cover_image=?, brochure_path=?, is_published=?,
+                tagline=?, unit_sizes=?, storeys=?, meta_title=?, meta_description=? WHERE id=?',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
              $d['short_description'], $d['description'], $d['cover_image'],
-             $d['brochure_path'] ?? null, $d['is_published'], $id]
+             $d['brochure_path'] ?? null, $d['is_published'], $d['tagline'] ?? null, $d['unit_sizes'] ?? null,
+             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null, $id]
         );
     }
 

@@ -1,4 +1,4 @@
-// Static land-owner page: apply admin-managed intro copy; submit handled by assets/js/landowner.js.
+// Static land-owner page: intro copy comes from settings; submit is handled by assets/js/landowner.js.
 (function () {
     'use strict';
     var SUV = window.SUVASTU;

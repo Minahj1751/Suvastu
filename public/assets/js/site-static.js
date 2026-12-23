@@ -2,7 +2,8 @@
    - Computes the public base path from this script's URL so pages work in
      domain-root and subdirectory deployments.
    - Injects the shared header/footer (PHP includes are not available in .html).
-   - Fetches /api/v1/site-settings.php and applies public settings.
+   - Applies public settings from window.SUVASTU_BOOT when the server printed
+     them, otherwise fetches /api/v1/site-settings.php.
    - Exposes helpers used by the per-page static scripts. */
 (function () {
     'use strict';
@@ -20,7 +21,10 @@
             basePath = p || '/';
         } catch (e) { /* fall through to pathname fallback */ }
     }
-    if (basePath === '/') {
+    var BOOT = window.SUVASTU_BOOT || null; // printed into the page by app/services/PageRenderer.php
+    if (BOOT && typeof BOOT.base === 'string') {
+        basePath = BOOT.base;
+    } else if (basePath === '/' && !(script && script.src)) {
         var loc = location.pathname;
         var idx = loc.lastIndexOf('/');
         basePath = idx >= 0 ? loc.substring(0, idx + 1) : '/';
@@ -33,7 +37,8 @@
         page: function (name) { return origin + basePath + name; },
         asset: function (p) { return origin + basePath + 'assets/' + String(p).replace(/^\/+/, ''); },
         api: function (p) { return (origin + basePath + 'api/v1/' + String(p).replace(/^\/+/, '')).replace(/\/$/, ''); },
-        settings: {}
+        settings: {},
+        boot: BOOT || {}
     };
     window.SUVASTU = SITE;
     window.SUVASTU_PUBLIC_API = SITE.api('');
@@ -91,27 +96,30 @@
     function navLinks(compact) {
         var page = pageName();
         var html = '';
-        NAV.forEach(function (item) {
+        NAV.forEach(function (item, n) {
             var href = SITE.page(item[0]);
             var active = (page === item[3]) || (item[3] === 'projects' && page === 'project');
             if (compact) {
-                html += '<a href="' + esc(href) + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
+                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + ' style="--i:' + n + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
             } else {
-                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"><span class="idx">' + item[2] + '</span>' + esc(item[1]) + '</a>';
+                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + '><span class="idx">' + item[2] + '</span>' + esc(item[1]) + '</a>';
             }
         });
         return html;
     }
 
+    /** Logo uploaded in Super Admin → Site Settings, else the bundled one. */
+    function logoUrl(s) {
+        return s.logo_path ? SITE.api('file.php?path=' + encodeURIComponent(s.logo_path)) : SITE.asset('img/suvastu_logo.webp');
+    }
+
     function headerHtml(s) {
         var name = s.site_name || DEFAULTS.site_name;
-        var scrolled = (pageName() === 'home' || pageName() === 'landmark') ? '' : ' scrolled';
-        var startSolid = (pageName() === 'home' || pageName() === 'landmark') ? '' : ' data-start-solid="1"';
         return '' +
-        '<header class="site-header' + scrolled + '" id="siteHeader"' + startSolid + '>' +
+        '<header class="site-header" id="siteHeader">' +
             '<div class="header-inner">' +
-                '<a class="brand" href="' + esc(SITE.page('index.html')) + '" aria-label="' + esc(name) + ' home">' +
-                    '<img src="' + esc(SITE.asset('img/suvastu_logo.webp')) + '" alt="' + esc(name) + '" height="28">' +
+                '<a class="brand" href="' + esc(SITE.page('')) + '" aria-label="' + esc(name) + ' home">' +
+                    '<img src="' + esc(logoUrl(s)) + '" alt="' + esc(name) + '" height="34">' +
                 '</a>' +
                 '<nav class="site-nav" aria-label="Primary">' + navLinks(false) + '</nav>' +
                 '<div class="header-tools">' +
@@ -147,14 +155,15 @@
             '<div class="wrap">' +
                 '<div class="footer-grid">' +
                     '<div class="footer-col footer-brand">' +
-                        '<a class="footer-logo" href="' + esc(SITE.page('index.html')) + '" aria-label="' + esc(name) + ' home">' +
-                            '<img src="' + esc(SITE.asset('img/suvastu_logo.webp')) + '" alt="' + esc(name) + '" height="30">' +
+                        '<a class="footer-logo" href="' + esc(SITE.page('')) + '" aria-label="' + esc(name) + ' home">' +
+                            '<img src="' + esc(logoUrl(s)) + '" alt="' + esc(name) + '" height="34">' +
                         '</a>' +
                         '<p class="eyebrow">Index</p><ul>' + lis + '</ul>' +
                     '</div>' +
                     '<div class="footer-col"><p class="eyebrow">Head office</p><address id="ftAddress"></address></div>' +
                     '<div class="footer-col"><p class="eyebrow">Direct</p><div id="ftDirect"></div></div>' +
                 '</div>' +
+                '<p class="footer-note" id="ftNote"></p>' +
                 '<p class="footer-word" aria-hidden="true">' + esc(name) + '</p>' +
                 '<div class="footer-bottom"><p id="ftCopy"></p><p class="socials" id="ftSocials"></p><p class="ft-credit">Developed by <strong>Opencomm Studio</strong></p></div>' +
             '</div>' +
@@ -185,6 +194,8 @@
         }
         var copy = document.getElementById('ftCopy');
         if (copy) copy.textContent = '© ' + new Date().getFullYear() + ' ' + (s.site_name || DEFAULTS.site_name) + '. Building legacy since ' + (s.founded_year || DEFAULTS.founded_year) + '.';
+        var note = document.getElementById('ftNote');
+        if (note) note.textContent = s.footer_note || '';
         var soc = document.getElementById('ftSocials');
         if (soc) {
             soc.innerHTML = '';
@@ -233,7 +244,8 @@
         if (!s || typeof s !== 'object') s = {};
         var merged = {};
         Object.keys(DEFAULTS).forEach(function (k) { merged[k] = DEFAULTS[k]; });
-        Object.keys(s).forEach(function (k) { merged[k] = s[k]; });
+        // A blank value means "not filled in yet", so the built-in copy stays
+        Object.keys(s).forEach(function (k) { if (s[k] != null && (s[k] !== '' || !DEFAULTS[k])) merged[k] = s[k]; });
         SITE.settings = merged;
 
         document.querySelectorAll('[data-setting]').forEach(function (el) {
@@ -277,13 +289,21 @@
         injectWhatsApp(merged);
     }
 
-    injectChrome();
-
-    var ready = fetch(SITE.api('site-settings.php'), { headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.json(); })
-        .then(function (res) { return (res && res.success && res.data && res.data.settings) ? res.data.settings : {}; })
-        .catch(function () { return {}; })
-        .then(function (s) { applySettings(s); return SITE.settings; });
+    var ready;
+    if (BOOT && BOOT.settings) {
+        // Settings are already in the page: apply them before anything is painted
+        SITE.settings = Object.assign({}, DEFAULTS);
+        applySettings(BOOT.settings);
+        injectChrome();
+        ready = Promise.resolve(SITE.settings);
+    } else {
+        injectChrome();
+        ready = fetch(SITE.api('site-settings.php'), { headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json(); })
+            .then(function (res) { return (res && res.success && res.data && res.data.settings) ? res.data.settings : {}; })
+            .catch(function () { return {}; })
+            .then(function (s) { applySettings(s); return SITE.settings; });
+    }
     SITE.ready = ready;
 
     /* ---------- Shared render helpers ---------- */
@@ -293,59 +313,41 @@
     SITE.categoryLabel = function (c) { return CATEGORY_LABELS[c] || c || ''; };
     SITE.statusLabel = function (s) { return STATUS_LABELS[s] || s || ''; };
 
+    var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+    SITE.projectUrl = function (p) {
+        return p.slug ? SITE.page('project/' + encodeURIComponent(p.slug)) : SITE.page('project.html?id=' + encodeURIComponent(p.id));
+    };
+    /** src + srcset attributes: resized WebP when the API offers it, else the original. */
+    SITE.imgAttrs = function (url, large, srcset, sizes) {
+        return 'src="' + esc(large || url) + '"' + (srcset ? ' srcset="' + esc(srcset) + '" sizes="' + esc(sizes) + '"' : '');
+    };
+
+    /* Keep in step with public/includes/project-card.php (the server-rendered twin). */
     SITE.projectCard = function (p, index) {
         index = index || 0;
-        var href = p.slug
-            ? SITE.page('project.html?slug=' + encodeURIComponent(p.slug))
-            : SITE.page('project.html?id=' + encodeURIComponent(p.id));
         var img = p.cover_image_url
-            ? '<img src="' + esc(p.cover_image_url) + '" alt="' + esc((p.name || '') + ', ' + (p.location_name || '')) + ' — architectural rendering" loading="' + (index < 3 ? 'eager' : 'lazy') + '">'
-            : '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);font-size:.85rem">No image</div>';
+            ? '<img ' + SITE.imgAttrs(p.cover_image_url, p.cover_image_large, p.cover_image_srcset, '(min-width: 1200px) 420px, (min-width: 640px) 46vw, 92vw') +
+                ' alt="' + esc((p.name || '') + ', ' + (p.location_name || '')) + ' — architectural rendering" width="800" height="800" loading="' + (index < 3 ? 'eager' : 'lazy') + '" decoding="async">'
+            : '<div class="no-image">No image</div>';
         var status = SITE.statusLabel(p.status);
-        var type = SITE.categoryLabel(p.category);
         var short = String(p.short_description || '');
         if (short.length > 110) short = short.slice(0, 107) + '…';
-        var offset = index % 3 === 1 ? ' reveal d2 offset-md' : ' reveal' + (index % 3 === 2 ? ' d1' : '');
         return '' +
-            '<article class="project-card-wrap' + offset + ' in">' +
-                '<a class="project-card" href="' + esc(href) + '">' +
-                    '<div class="media">' + img +
-                        '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status ? status.charAt(0).toUpperCase() + status.slice(1) : '') + '</span>' +
-                    '</div>' +
-                    '<div class="meta"><div>' +
+            '<article class="project-card-wrap reveal rise" style="--d:' + (index % 3 * 0.1) + 's">' +
+                '<a class="project-card" href="' + esc(SITE.projectUrl(p)) + '">' +
+                    '<div class="media">' + img + '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status) + '</span></div>' +
+                    '<div class="body">' +
                         '<p class="loc">' + String(index + 1).padStart(2, '0') + ' — ' + esc(p.location_name || '') + '</p>' +
                         '<h3>Suvastu <em>' + esc(p.name || '') + '</em></h3>' +
-                    '</div><p class="ptype">' + esc(type) + '</p></div>' +
-                    (short ? '<p class="muted" style="margin-top:8px;font-size:.875rem">' + esc(short) + '</p>' : '') +
+                        (short ? '<p class="desc">' + esc(short) + '</p>' : '') +
+                        '<div class="foot"><span class="ptype">' + esc(SITE.categoryLabel(p.category)) + '</span><span class="go">' + ARROW + '</span></div>' +
+                    '</div>' +
                 '</a>' +
             '</article>';
     };
 
-    /* Split-text helper for content rendered after site.js has run. */
-    SITE.split = function (root) {
-        (root || document).querySelectorAll('[data-split]').forEach(function (el) {
-            if (el.getAttribute('data-split-done') === '1') return;
-            var text = el.textContent;
-            el.textContent = '';
-            el.setAttribute('aria-label', text);
-            el.setAttribute('data-split-done', '1');
-            text.trim().split(/\s+/).forEach(function (w) {
-                var wrap = document.createElement('span');
-                wrap.className = 'split-word';
-                wrap.setAttribute('aria-hidden', 'true');
-                var inner = document.createElement('span');
-                inner.textContent = w;
-                wrap.appendChild(inner);
-                el.appendChild(wrap);
-                el.appendChild(document.createTextNode(' '));
-            });
-            requestAnimationFrame(function () { el.classList.add('split-animate'); });
-        });
-    };
-
-    SITE.revealNow = function (root) {
-        (root || document).querySelectorAll('.reveal:not(.in)').forEach(function (el) { el.classList.add('in'); });
-    };
+    SITE.skeletons = function (n) { return new Array(n + 1).join('<div class="card-skeleton" aria-hidden="true"></div>'); };
 
     SITE.esc = esc;
     SITE.safeUrl = safeUrl;

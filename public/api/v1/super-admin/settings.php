@@ -26,6 +26,7 @@ if ($method === 'PATCH' || $method === 'PUT') {
 }
 
 if ($method === 'POST') {
+    reject_oversized_upload();
     Csrf::verifyApiOrFail();
     $up = UploadService::storeImage($_FILES['logo'] ?? [], 'branding');
     if (!$up['ok']) json_error($up['error'], 422);

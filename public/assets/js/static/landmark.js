@@ -15,7 +15,14 @@
             if (!res || !res.success || !res.data || !res.data.landmark) return;
             var lm = res.data.landmark;
 
-            if (lm.name) setText('[data-landmark="name"]', lm.name);
+            if (lm.name) {
+                document.querySelectorAll('[data-landmark="name"]').forEach(function (el) {
+                    el.removeAttribute('data-split-done');
+                    el.classList.remove('split-animate');
+                    el.textContent = lm.name;
+                });
+                if (window.SuvastuSplitWords) window.SuvastuSplitWords(document.querySelector('.landmark-hero'));
+            }
             if (lm.location) setText('[data-landmark="location"]', lm.location);
             if (lm.description) setText('[data-landmark="description"]', lm.description);
             document.title = 'Landmark — ' + (lm.name || 'Skyline Avenue') + ' — ' + ((SUV.settings && SUV.settings.site_name) || 'Suvastu Real Estate');

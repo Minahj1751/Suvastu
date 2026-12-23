@@ -1,7 +1,7 @@
 <?php
 // GET   /api/v1/admin/leads/item.php?id=
 // PATCH /api/v1/admin/leads/item.php?id=  {lead_status?, assigned_to?}
-require_once dirname(__DIR__, 6) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 5) . '/app/bootstrap.php';
 
 $admin = Auth::requireRole([Auth::ROLE_ADMIN, Auth::ROLE_SUPER]);
 $method = request_method();

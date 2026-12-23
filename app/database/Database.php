@@ -21,6 +21,10 @@ final class Database
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::ATTR_STRINGIFY_FETCHES  => false,
             ]);
+            // Keep MySQL's NOW() on the same clock as PHP (APP_TIMEZONE). Shared
+            // hosts usually run MySQL in UTC, which made every password-reset
+            // code look expired the moment it was created.
+            self::$pdo->exec("SET time_zone = '" . date('P') . "'");
         }
         return self::$pdo;
     }

@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /super-admin/
-Disallow: /api/
-
-Sitemap: /sitemap.xml

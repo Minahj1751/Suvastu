@@ -4,40 +4,32 @@ Auth::requireRole([Auth::ROLE_ADMIN, Auth::ROLE_SUPER], false);
 $pageTitle = 'Dashboard';
 include __DIR__ . '/../includes/admin-header.php';
 ?>
-<h1>Dashboard</h1>
-<div class="stat-grid" id="statsGrid">
-    <div class="stat-card"><div class="num">…</div><div class="lbl">Loading…</div></div>
+<div class="page-head">
+    <div><h1>Dashboard</h1></div>
+    <div class="actions">
+        <a class="btn" href="<?= url('admin/projects.php') ?>">Manage Projects</a>
+        <a class="btn btn-outline" href="<?= url('admin/leads.php') ?>">Leads CRM</a>
+        <a class="btn btn-outline" href="<?= url('admin/queries.php') ?>">View Landowner Queries</a>
+    </div>
 </div>
-<div class="card">
-    <h3>Quick actions</h3>
-    <p><a class="btn btn-primary" href="<?= url('admin/projects.php') ?>">Manage Projects</a>
-       <a class="btn btn-outline" href="<?= url('admin/leads.php') ?>">Leads CRM</a>
-       <a class="btn btn-outline" href="<?= url('admin/queries.php') ?>">View Landowner Queries</a></p>
-</div>
+<div id="statsGrid"><div class="card"><div class="skeleton"></div></div></div>
 <?php include __DIR__ . '/../includes/admin-footer.php'; ?>
 <script>
 (function () {
+    var adminUrl = '<?= url('admin/') ?>';
+    var box = document.getElementById('statsGrid');
+    function group(title, page, cards) {
+        return '<section class="stat-group"><h2>' + title + '</h2><div class="stat-grid">' + cards.map(function (c) {
+            return '<a class="stat-card' + (c[2] && +c[1] ? ' attn' : '') + '" href="' + adminUrl + page + '"><div class="num">' + Number(c[1] || 0) + '</div><div class="lbl">' + c[0] + '</div></a>';
+        }).join('') + '</div></section>';
+    }
     Admin.api('admin/stats.php').then(function (res) {
-        if (!res.ok || !res.body.success) return;
-        var d = res.body.data;
-        var p = d.projects || {}, q = d.queries || {}, l = d.leads || {};
-        var cards = [
-            ['Projects', p.total || 0],
-            ['Published', p.published || 0],
-            ['Residential', p.residential || 0],
-            ['Commercial', p.commercial || 0],
-            ['Mixed-use', p.res_com || 0],
-            ['Total Leads', l.total || 0],
-            ['New Leads', l.new_leads || 0],
-            ['In Progress', l.in_progress || 0],
-            ['Converted', l.converted || 0],
-            ['Today', l.today || 0],
-            ['Landowner Queries', q.total || 0],
-            ['New Queries', q.new || 0]
-        ];
-        document.getElementById('statsGrid').innerHTML = cards.map(function (c) {
-            return '<div class="stat-card"><div class="num">' + c[1] + '</div><div class="lbl">' + c[0] + '</div></div>';
-        }).join('');
+        if (!res.ok) { box.innerHTML = '<div class="alert alert-error">' + Admin.esc(res.body.message || 'Could not load statistics.') + '</div>'; return; }
+        var p = res.body.data.projects || {}, q = res.body.data.queries || {}, l = res.body.data.leads || {};
+        box.innerHTML =
+            group('Leads', 'leads.php', [['New Leads', l.new_leads, true], ['Today', l.today, true], ['In Progress', l.in_progress], ['Converted', l.converted], ['Total Leads', l.total]]) +
+            group('Landowner queries', 'queries.php', [['New Queries', q.new, true], ['Contacted', q.contacted], ['In Progress', q.in_progress], ['Closed', q.closed], ['Landowner Queries', q.total]]) +
+            group('Projects', 'projects.php', [['Projects', p.total], ['Published', p.published], ['Residential', p.residential], ['Commercial', p.commercial], ['Mixed-use', p.res_com]]);
     });
 })();
 </script>

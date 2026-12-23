@@ -17,7 +17,24 @@ $failedLogins = (int)(Database::one(
     "SELECT COUNT(*) c FROM audit_logs WHERE action = 'login_failed' AND created_at > DATE_SUB(NOW(), INTERVAL 1 DAY)"
 )['c'] ?? 0);
 
+$cacheDir = SUVASTU_STORAGE . '/cache';
+$smtp = Config::get('SMTP_HOST') && Config::get('SMTP_USERNAME') && Config::get('SMTP_PASSWORD');
+$warnings = [];
+if (Config::isDebug()) $warnings[] = 'APP_DEBUG is on. Set APP_DEBUG=false in .env on a live website: error details are visible to visitors.';
+if (!Config::isProduction()) $warnings[] = 'APP_ENV is "' . Config::get('APP_ENV') . '". Set APP_ENV=production in .env on a live website.';
+if (!$smtp) $warnings[] = 'Email is not configured. Enquiries are saved, but no notification or password-reset email is sent.';
+if (!is_writable($uploadDir)) $warnings[] = 'app/storage/uploads is not writable, so uploads will fail.';
+
 json_ok([
+    'warnings' => $warnings,
+    'mysql_version' => $dbOk ? (string)Database::pdo()->getAttribute(PDO::ATTR_SERVER_VERSION) : '',
+    'webp' => function_exists('imagewebp'),
+    'cache_writable' => is_dir($cacheDir) ? is_writable($cacheDir) : is_writable(SUVASTU_STORAGE),
+    'upload_max_filesize' => ini_get('upload_max_filesize'),
+    'post_max_size' => ini_get('post_max_size'),
+    'memory_limit' => ini_get('memory_limit'),
+    'smtp_configured' => (bool)$smtp,
+    'noindex' => SeoService::isNoindex(),
     'php_version' => PHP_VERSION,
     'app_env' => Config::get('APP_ENV'),
     'debug' => Config::isDebug(),

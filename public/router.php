@@ -1,7 +1,9 @@
 <?php
 // Front controller fallback: reached only for URLs that don't map to a real
 // file/dir (per public/.htaccess). Routes /api/v1/* to endpoint files;
-// everything else returns a friendly 404.
+// old WordPress addresses are redirected
+// (app/config/redirects.php); everything else returns a friendly 404.
+if (!str_contains($_SERVER['REQUEST_URI'] ?? '', '/api/')) define('SUVASTU_NO_SESSION', true);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
@@ -28,10 +30,12 @@ if (preg_match('#^/api/v1/(.+)$#', $path, $m)) {
     json_error('API endpoint not found.', 404);
 }
 
+// Addresses from the previous website
+RedirectService::handle($path);
+
+// Anything else: the site's own 404 page
 http_response_code(404);
 header('Content-Type: text/html; charset=utf-8');
-echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>404 — Suvastu</title>'
-   . '<style>body{font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;background:#f6f4ef}'
-   . 'div{text-align:center}a{color:#a8841c}</style></head><body><div>'
-   . '<h1>Page not found</h1><p><a href="' . e(url('index.php')) . '">Back to home</a></p>'
-   . '</div></body></html>';
+header('X-Robots-Tag: noindex');
+$html = (string)@file_get_contents(SUVASTU_PUBLIC . '/404.html');
+echo str_replace(['href="assets/', 'src="assets/', '{{base}}'], ['href="' . url('assets/'), 'src="' . url('assets/'), url()], $html);

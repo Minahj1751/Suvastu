@@ -3,8 +3,9 @@
 <script>
 window.SUVASTU = {
     baseUrl: '<?= rtrim(base_url(), "/") ?>',
-    csrfToken: '<?= e($_SESSION['_csrf'] ?? '') ?>',
-    api: '<?= url('api/v1/') ?>'
+    csrfToken: '<?= e(Csrf::token()) ?>',
+    api: '<?= url('api/v1/') ?>',
+    adminId: <?= (int)($_SESSION['admin_id'] ?? 0) ?>
 };
 </script>
 <script src="<?= asset('js/admin.js') ?>"></script>

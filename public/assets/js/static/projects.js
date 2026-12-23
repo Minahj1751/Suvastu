@@ -8,11 +8,10 @@
     var pager = document.getElementById('projectsPager');
     var form = document.getElementById('locationSearchForm');
     var searchInput = document.getElementById('locationSearch');
-    var filterCount = document.getElementById('filterCount');
     var resultNote = document.getElementById('resultNote');
     if (!grid || !pager) return;
 
-    var state = { category: '', status: '', location: '', page: 1, perPage: 12 };
+    var state = { category: '', status: '', location: '', page: 1, perPage: 3 };
     var params = new URLSearchParams(location.search);
     if (params.get('category')) state.category = params.get('category');
     if (params.get('status')) state.status = params.get('status');
@@ -21,7 +20,9 @@
 
     function setActive(selector, attr, value) {
         document.querySelectorAll(selector).forEach(function (el) {
-            el.classList.toggle('active', el.getAttribute(attr) === value);
+            var on = el.getAttribute(attr) === value;
+            el.classList.toggle('active', on);
+            if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
         });
     }
 
@@ -32,7 +33,7 @@
         if (state.location) q.set('location', state.location);
         if (state.page > 1) q.set('page', String(state.page));
         var url = SUV.page('projects.html') + (q.toString() ? '?' + q.toString() : '');
-        history.replaceState(null, '', url);
+        if (url !== location.href) history.replaceState(null, '', url);
     }
 
     function updateCounts(counts, totalCount) {
@@ -44,13 +45,11 @@
     }
 
     function load() {
-        grid.innerHTML = '<p class="empty-state">Loading projects…</p>';
-        pager.innerHTML = '';
+        grid.setAttribute('aria-busy', 'true');
+        if (!grid.querySelector('.project-card')) grid.innerHTML = SUV.skeletons(3);
         setActive('.filter-pills a[data-category]', 'data-category', state.category);
         setActive('.filter-pills a[data-status]', 'data-status', state.status);
         if (resultNote) resultNote.textContent = state.location ? 'Filtered by “' + state.location + '”' : '';
-        if (filterCount) filterCount.textContent = '';
-
         var q = new URLSearchParams({ page: String(state.page), per_page: String(state.perPage) });
         if (state.category) q.set('category', state.category);
         if (state.status) q.set('status', state.status);
@@ -64,19 +63,21 @@
                 render(res.data.projects || [], res.data.pagination || {});
             })
             .catch(function () {
+                pager.innerHTML = '';
                 grid.innerHTML = '<p class="empty-state">Could not load projects. Please try again.</p>';
-            });
+            })
+            .finally(function () { grid.removeAttribute('aria-busy'); });
     }
 
     function render(projects, pagination) {
+        pager.innerHTML = '';
         if (!projects.length) {
             grid.innerHTML = '<p class="empty-state">No projects found' +
                 (state.location ? ' for “' + SUV.esc(state.location) + '”' : '') + '. Try a different search.</p>';
-            if (filterCount) filterCount.textContent = 'Showing 00 projects';
             return;
         }
         grid.innerHTML = projects.map(function (p, i) { return SUV.projectCard(p, i); }).join('');
-        if (filterCount) filterCount.textContent = 'Showing ' + String(pagination.total || projects.length).padStart(2, '0') + ' projects';
+        if (window.SuvastuReveal) window.SuvastuReveal(grid);
         renderPager(pagination);
     }
 
@@ -91,26 +92,19 @@
         var nav = document.createElement('nav');
         nav.className = 'pager';
         nav.setAttribute('aria-label', 'Pagination');
-        nav.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:64px;flex-wrap:wrap';
 
-        function btn(label, target, active, disabled) {
+        function btn(label, target, disabled) {
             var b = document.createElement('button');
             b.type = 'button';
             b.textContent = label;
             b.disabled = !!disabled;
-            b.className = active ? 'btn btn-primary' : 'btn btn-ghost';
-            b.style.cssText = 'padding:10px 16px;min-width:44px;justify-content:center';
-            if (!disabled) b.addEventListener('click', function () { state.page = target; syncUrl(); load(); window.scrollTo({ top: grid.offsetTop - 120, behavior: 'smooth' }); });
+            b.className = 'btn ' + (disabled ? 'btn-ghost' : 'btn-primary');
+            if (!disabled) b.addEventListener('click', function () { state.page = target; syncUrl(); load(); window.scrollTo({ top: grid.getBoundingClientRect().top + window.scrollY - 180, behavior: 'smooth' }); });
             nav.appendChild(b);
         }
 
-        for (var i = 1; i <= pages; i++) {
-            if (pages > 10 && i > 1 && i < pages && Math.abs(i - page) > 2) {
-                if (!nav.querySelector('.dots')) { var d = document.createElement('span'); d.className = 'dots'; d.textContent = '…'; d.style.alignSelf = 'center'; nav.appendChild(d); }
-                continue;
-            }
-            btn(String(i), i, i === page, false);
-        }
+        btn('Previous', page - 1, page <= 1);
+        btn('Next', page + 1, page >= pages);
         pager.appendChild(nav);
     }
 
@@ -139,6 +133,13 @@
             state.page = 1;
             syncUrl();
             load();
+        });
+    }
+
+    // The browser's own "clear" button inside the search box
+    if (searchInput) {
+        searchInput.addEventListener('search', function () {
+            if (!searchInput.value && state.location) { state.location = ''; state.page = 1; syncUrl(); load(); }
         });
     }
 

@@ -1,0 +1,29 @@
+<?php
+// Creates the FIRST Super Admin on a server without a terminal.
+// 1. Change the key below.  2. Upload as public/setup-once.php.
+// 3. Open /setup-once.php?key=YOUR-KEY  4. DELETE this file.
+const SETUP_KEY = 'CHANGE-THIS-KEY';
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+if (str_starts_with(SETUP_KEY, 'CHANGE-') || !hash_equals(SETUP_KEY, (string)($_GET['key'] ?? ''))) { http_response_code(404); exit('Not found'); }
+if (Database::one("SELECT id FROM admins WHERE role = 'super_admin' LIMIT 1")) exit('A Super Admin already exists. Delete setup-once.php now.');
+
+$message = '';
+if (request_method() === 'POST') {
+    Csrf::verifyOrFail();
+    $name = Validators::str($_POST['name'] ?? null, 120);
+    $email = Validators::email($_POST['email'] ?? null);
+    $password = Validators::password($_POST['password'] ?? null);
+    if ($name && $email && $password) {
+        AdminRepository::create($name, $email, $password, Auth::ROLE_SUPER);
+        exit('Super Admin created. DELETE setup-once.php now, then log in at ' . e(url('super-admin/login.php')));
+    }
+    $message = 'Fill in every field. The password needs at least 10 characters.';
+}
+?><!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>First Super Admin</title>
+<form method="post" style="font:16px/1.5 system-ui;max-width:22rem;margin:10vh auto;display:grid;gap:.75rem">
+<h1 style="font-size:1.4rem">Create the first Super Admin</h1><p><?= e($message) ?></p><?= Csrf::field() ?>
+<label>Name<br><input name="name" required style="width:100%;padding:.6rem"></label>
+<label>Email<br><input name="email" type="email" required style="width:100%;padding:.6rem"></label>
+<label>Password (10+ characters)<br><input name="password" type="password" required minlength="10" autocomplete="new-password" style="width:100%;padding:.6rem"></label>
+<button style="padding:.7rem">Create</button></form>

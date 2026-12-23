@@ -31,7 +31,7 @@ $email = $target['email'];
 if (array_key_exists('email', $in)) {
     $email = Validators::email($in['email']);
     if (!$email) $errors['email'] = 'A valid email is required.';
-    $dup = AdminRepository::findByEmail($email);
+    $dup = $email ? AdminRepository::findByEmail($email) : null;
     if ($dup && (int)$dup['id'] !== $id) $errors['email'] = 'Email already in use.';
 }
 $status = $target['status'];

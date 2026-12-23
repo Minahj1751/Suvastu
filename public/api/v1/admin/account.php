@@ -16,8 +16,7 @@ if (!$new) $errors['new_password'] = 'New password must be 10-200 characters.';
 if ($new && $new !== $confirm) $errors['new_password_confirm'] = 'Passwords do not match.';
 if ($errors) json_error('Validation failed.', 422, $errors);
 
-$full = AdminRepository::find((int)$admin['id']);
-if (!$full || !password_verify($current, $full['password_hash'])) {
+if (!password_verify($current, AdminRepository::passwordHash((int)$admin['id']))) {
     json_error('Current password is incorrect.', 403);
 }
 

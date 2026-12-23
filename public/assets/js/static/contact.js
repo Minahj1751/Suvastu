@@ -15,7 +15,7 @@
         if (!el) return;
         var lines = String(s.company_address || s.contact_address || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
         el.innerHTML = lines.length
-            ? lines.map(function (l) { return '<span class="line" style="display:block">' + SUV.esc(l) + '</span>'; }).join('')
+            ? lines.map(function (l) { return '<span class="line">' + SUV.esc(l) + '</span>'; }).join('')
             : '<span class="line">Address available on request</span>';
     }
 

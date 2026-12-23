@@ -37,6 +37,7 @@ if (request_method() === 'POST') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Super Admin Login — Suvastu</title>
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" sizes="48x48" href="<?= asset('img/favicon-48.png') ?>">
 <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
 </head>
 <body>
@@ -44,7 +45,7 @@ if (request_method() === 'POST') {
     <div class="auth-card">
         <div class="brand-row"><img class="auth-logo" src="<?= asset('img/suvastu_logo.webp') ?>" alt="Suvastu Real Estate"></div>
         <h1>Super Admin Login</h1>
-        <p class="muted" style="text-align:center;font-size:.85rem">Developer access only.</p>
+        <p class="muted">Developer access only.</p>
         <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="">
             <?= Csrf::field() ?>

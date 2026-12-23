@@ -10,6 +10,7 @@ if (Auth::check()) redirect(url('admin/dashboard.php'));
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reset Password — Suvastu Admin</title>
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" sizes="48x48" href="<?= asset('img/favicon-48.png') ?>">
 <link rel="stylesheet" href="<?= asset('css/style.css') ?>">
 </head>
 <body>
@@ -18,19 +19,19 @@ if (Auth::check()) redirect(url('admin/dashboard.php'));
         <div class="brand-row"><img class="auth-logo" src="<?= asset('img/suvastu_logo.webp') ?>" alt="Suvastu Real Estate"></div>
         <h1>Reset Password</h1>
         <div id="stepEmail">
-            <p class="muted" style="font-size:.9rem">Enter your registered admin email. We will send a 6-digit code.</p>
-            <div class="form-group"><label for="email">Email</label><input type="email" id="email" required></div>
+            <p class="muted">Enter your registered admin email. We will send a 6-digit code.</p>
+            <div class="form-group"><label for="email">Email</label><input type="email" id="email" required autocomplete="username"></div>
             <button class="btn btn-primary btn-block" id="sendOtpBtn">Send Code</button>
         </div>
         <div id="stepOtp" style="display:none">
-            <p class="muted" style="font-size:.9rem">Enter the 6-digit code sent to your email.</p>
-            <div class="form-group"><label for="otp">Code</label><input type="text" id="otp" inputmode="numeric" maxlength="6" pattern="\d{6}"></div>
+            <p class="muted">Enter the 6-digit code sent to your email.</p>
+            <div class="form-group"><label for="otp">Code</label><input type="text" id="otp" inputmode="numeric" maxlength="6" pattern="\d{6}" autocomplete="one-time-code"></div>
             <button class="btn btn-primary btn-block" id="verifyOtpBtn">Verify Code</button>
         </div>
         <div id="stepPassword" style="display:none">
-            <p class="muted" style="font-size:.9rem">Choose a new password (min 10 characters).</p>
-            <div class="form-group"><label for="newpw">New Password</label><input type="password" id="newpw" minlength="10"></div>
-            <div class="form-group"><label for="confirmpw">Confirm Password</label><input type="password" id="confirmpw" minlength="10"></div>
+            <p class="muted">Choose a new password (min 10 characters).</p>
+            <div class="form-group"><label for="newpw">New Password</label><input type="password" id="newpw" minlength="10" autocomplete="new-password"></div>
+            <div class="form-group"><label for="confirmpw">Confirm Password</label><input type="password" id="confirmpw" minlength="10" autocomplete="new-password"></div>
             <button class="btn btn-primary btn-block" id="resetPwBtn">Update Password</button>
         </div>
         <div id="formStatus" class="form-status"></div>
@@ -54,6 +55,12 @@ if (Auth::check()) redirect(url('admin/dashboard.php'));
         statusEl.className = 'form-status ' + (ok ? 'ok' : 'err');
         statusEl.textContent = msg;
     }
+    // Enter submits the visible step
+    document.querySelector('.auth-card').addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+        var b = e.target.closest('[id^="step"]').querySelector('button');
+        if (b) b.click();
+    });
     function post(path, body) {
         return fetch(api + path, {
             method: 'POST',

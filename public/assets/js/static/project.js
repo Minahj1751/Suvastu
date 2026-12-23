@@ -11,6 +11,9 @@
     var qs = id ? 'id=' + encodeURIComponent(id) : (slug ? 'slug=' + encodeURIComponent(slug) : '');
     var siteName = (SUV.settings && SUV.settings.site_name) || 'Suvastu Real Estate';
 
+    if (SUV.boot.project) { render(SUV.boot.project); return; }
+    if (SUV.boot.project === false) return; // the server already printed its 404 message
+
     if (!qs) {
         root.innerHTML = '<p class="empty-state">No project specified.</p>';
         document.title = 'Project not found — ' + siteName;
@@ -45,9 +48,9 @@
         var images = Array.isArray(p.images) ? p.images : [];
         var next = p.next || null;
 
-        document.title = 'Suvastu ' + (p.name || '') + ' — ' + siteName;
+        document.title = p.meta_title || ('Suvastu ' + (p.name || '') + ' — ' + siteName);
         var meta = document.querySelector('meta[name="description"]');
-        if (meta) meta.setAttribute('content', p.meta_description || desc || ('Suvastu ' + (p.name || '') + ' — ' + (p.location_name || 'Dhaka')));
+        if (meta && !SUV.boot.project) meta.setAttribute('content', p.meta_description || desc || ('Suvastu ' + (p.name || '') + ' — ' + (p.location_name || 'Dhaka')));
 
         var facts = [
             ['Location', (p.location_name || '') + ', Dhaka'],
@@ -57,120 +60,108 @@
         ];
         if (p.storeys) facts.push(['Storeys', String(p.storeys)]);
 
-        var html = '';
-        html += '<header class="wrap project-hero split-onview">' +
+        var alt = 'Suvastu ' + (p.name || '') + (p.location_name ? ', ' + p.location_name : '') + ' — architectural rendering';
+        var file = function (path) { return SUV.api('file.php?path=' + encodeURIComponent(path)); };
+
+        var html = '<header class="project-hero"><div class="wrap">' +
             '<a class="back-link" href="' + esc(SUV.page('projects.html')) + '">&larr; All projects</a>' +
             '<h1 class="project-title">' +
-                '<span class="first" data-split>Suvastu</span>' +
+                '<span class="first">Suvastu</span> ' +
                 '<span class="second" data-split>' + esc(p.name || '') + '</span>' +
             '</h1>' +
-        '</header>';
+        '</div></header>';
 
-        var slides = [];
-        if (hero) slides.push(hero);
+        // Slides: cover first, then the gallery, each image once
+        var slides = [{ url: hero, large: p.cover_image_large, srcset: p.cover_image_srcset }];
         images.forEach(function (im) {
-            if (!im) return;
-            var u = im.image_url || (im.image_path ? SUV.api('file.php?path=' + encodeURIComponent(im.image_path)) : '');
-            if (u && slides.indexOf(u) === -1) slides.push(u);
+            if (!im || !im.image_path) return;
+            var u = im.image_url || file(im.image_path);
+            if (!slides.some(function (s) { return s.url === u; })) slides.push({ url: u, large: im.image_large, srcset: im.image_srcset });
         });
-        html += '<div class="parallax-media revealed"><div class="slides">';
-        slides.forEach(function (src, si) {
-            html += '<img class="slide' + (si === 0 ? ' active' : '') + '" src="' + esc(src) + '" alt="Suvastu ' + esc(p.name || '') + ' — architectural rendering"' + (si === 0 ? '' : ' loading="lazy"') + '>';
-        });
-        html += '</div></div>';
-
-        html += '<section class="wrap project-body">' +
-            '<div class="project-panel project-overview">' +
-            '<div class="lead-col">';
+        html += '<div class="stage"><div class="slides">' + slides.map(function (s, i) {
+            var thumb = s.srcset ? s.srcset.split(' ')[0] : s.url;
+            var sizes = '(min-width: 900px) 76vh, 100vw';
+            // Later slides wait in data-src until the slider is about to show them
+            return '<div class="slide' + (i === 0 ? ' active' : '') + '">' + (i === 0
+                ? '<img class="blur" src="' + esc(thumb) + '" alt="" aria-hidden="true"><img ' + SUV.imgAttrs(s.url, s.large, s.srcset, sizes) + ' alt="' + esc(alt) + '" fetchpriority="high">'
+                : '<img class="blur" data-src="' + esc(thumb) + '" alt="" aria-hidden="true"><img data-src="' + esc(s.large || s.url) + '"' + (s.srcset ? ' data-srcset="' + esc(s.srcset) + '" sizes="' + sizes + '"' : '') + ' alt="' + esc(alt) + '">') +
+            '</div>';
+        }).join('') + '</div></div>';
 
         function factValue(label, value) {
-            if (label === 'Status' && p.status) {
-                var sl = SUV.statusLabel(p.status);
-                return '<span class="status-pill ' + esc(p.status) + '">' + esc(sl ? sl.charAt(0).toUpperCase() + sl.slice(1) : value) + '</span>';
-            }
-            if (label === 'Category') {
-                return '<span class="status-pill neutral">' + esc(value) + '</span>';
-            }
+            if (label === 'Status' && p.status) return '<span class="status-pill ' + esc(p.status) + '">' + esc(value) + '</span>';
             return esc(value);
         }
 
-        if (tagline) html += '<p class="project-tagline reveal in">' + esc(tagline) + '</p>';
-        if (desc) html += '<p class="project-summary reveal in">' + esc(desc).replace(/\n/g, '<br>') + '</p>';
-        html += '<div class="project-cta reveal in">' +
-            '<a class="btn" href="' + esc(SUV.page('contact.html?project=' + encodeURIComponent(p.slug || p.id || ''))) + '">Enquire about ' + esc(p.name || 'this project') + ' <span aria-hidden="true">&rarr;</span></a>' +
-        '</div></div>' +
-            '<div class="project-facts reveal in"><p class="eyebrow facts-eyebrow">Key facts</p><dl>';
-        facts.forEach(function (f) {
-            html += '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + factValue(f[0], f[1]) + '</dd></div>';
-        });
-        html += '</dl></div></div></section>';
+        html += '<section class="section"><div class="wrap project-overview"><div>' +
+            (tagline ? '<p class="project-tagline reveal">' + esc(tagline) + '</p>' : '') +
+            (desc ? '<p class="project-summary reveal d1">' + esc(desc).replace(/\n/g, '<br>') + '</p>' : '') +
+            '<div class="project-cta reveal d2">' +
+                '<a class="btn" href="' + esc(SUV.page('contact.html?project=' + encodeURIComponent(p.slug || p.id || ''))) + '"><span>Enquire about ' + esc(p.name || 'this project') + '</span> <span aria-hidden="true">&rarr;</span></a>' +
+            '</div></div>' +
+            '<div class="project-facts reveal d1"><h2 class="eyebrow">Key facts</h2><dl>' +
+            facts.map(function (f) { return '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + factValue(f[0], f[1]) + '</dd></div>'; }).join('') +
+            '</dl></div></div></section>';
 
-        if (images.length) {
-            html += '<section class="wrap section-tight" style="padding-top:0">' +
-                '<h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Gallery</h2>' +
-                '<div class="gallery-grid">';
-            images.forEach(function (im) {
-                if (!im || !im.image_path) return;
-                var src = im.image_url || SUV.api('file.php?path=' + encodeURIComponent(im.image_path));
-                html += '<figure><img src="' + esc(src) + '" alt="' + esc(im.alt_text || p.name || '') + '" loading="lazy"></figure>';
-            });
-            html += '</div></section>';
+        var gallery = images.filter(function (im) { return im && im.image_path; });
+        if (gallery.length) {
+            html += '<section class="section flush-top"><div class="wrap"><h2 class="title-lg">Gallery</h2><div class="gallery-grid">' +
+                gallery.map(function (im, i) {
+                    var u = im.image_url || file(im.image_path);
+                    var label = im.alt_text || p.name || '';
+                    return '<figure class="reveal" style="--d:' + (i % 4 * 0.07) + 's"><button type="button" data-cursor="view" data-lightbox="' + esc(im.image_large || u) + '" data-caption="' + esc(im.alt_text || '') + '" aria-label="Open image ' + (i + 1) + (label ? ': ' + esc(label) : '') + '">' +
+                        '<img ' + SUV.imgAttrs(u, im.image_large, im.image_srcset, '(min-width: 1200px) 320px, (min-width: 640px) 31vw, 46vw') + ' alt="' + esc(label) + '" loading="lazy" decoding="async"></button></figure>';
+                }).join('') + '</div></div></section>';
         }
 
         if (units.length) {
-            html += '<section class="wrap section-tight" style="padding-top:0">' +
-                '<h2 class="eyebrow" style="color:var(--primary);margin-bottom:32px">Units</h2>' +
-                '<div class="filter-bar" style="position:static;margin-bottom:24px">' +
-                '<table style="width:100%;border-collapse:collapse;font-size:.875rem">' +
-                '<thead><tr style="text-align:left;border-bottom:1px solid var(--border)">' +
-                '<th style="padding:8px 0">Unit</th><th>Floor</th><th>Type</th><th>Size</th><th>Beds</th><th>Baths</th><th>Status</th><th>Price</th>' +
-                '</tr></thead><tbody>';
-            units.forEach(function (u) {
-                html += '<tr style="border-bottom:1px solid var(--border)">' +
-                    '<td style="padding:10px 0">' + esc(u.unit_number || '') + '</td>' +
-                    '<td>' + esc(u.floor || '') + '</td>' +
-                    '<td>' + esc(u.unit_type || '') + '</td>' +
-                    '<td>' + esc(u.area || '') + '</td>' +
-                    '<td>' + esc(u.bedrooms || '') + '</td>' +
-                    '<td>' + esc(u.bathrooms || '') + '</td>' +
-                    '<td>' + esc(u.status ? String(u.status).charAt(0).toUpperCase() + String(u.status).slice(1) : '') + '</td>' +
-                    '<td>' + esc(u.price || '') + '</td></tr>';
-            });
-            html += '</tbody></table></div></section>';
+            var COLS = ['Unit', 'Floor', 'Type', 'Size', 'Beds', 'Baths', 'Status', 'Price'];
+            var cap = function (t) { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+            html += '<section class="section flush-top"><div class="wrap"><h2 class="title-lg">Units</h2>' +
+                '<div class="table-scroll" tabindex="0" role="region" aria-label="Units"><table class="units-table">' +
+                '<thead><tr>' + COLS.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+                units.map(function (u) {
+                    return '<tr>' + [u.unit_number, u.floor, u.unit_type, u.area, u.bedrooms, u.bathrooms, cap(u.status), u.price]
+                        .map(function (v, n) { return '<td data-label="' + COLS[n] + '">' + esc(v == null ? '' : v) + '</td>'; }).join('') + '</tr>';
+                }).join('') + '</tbody></table></div></div></section>';
         }
 
-        var brochureUrl = p.brochure_url || (p.brochure_path ? SUV.api('file.php?path=' + encodeURIComponent(p.brochure_path)) : '');
+        var brochureUrl = p.brochure_url || (p.brochure_path ? file(p.brochure_path) : '');
         if (brochureUrl) {
-            html += '<section class="wrap section-tight" style="padding-top:0">' +
-                '<h2 style="text-align:center;font-size:clamp(1.6rem,3vw,2.4rem);margin-bottom:36px">' + esc(p.name || '') + ' <span class="eyebrow" style="display:block;color:var(--primary);margin-bottom:10px">Brochure</span></h2>' +
-                '<div class="sflip" data-pdf="' + esc(brochureUrl) + '"></div>' +
-            '</section>';
+            html += '<section class="section flush-top"><div class="wrap">' +
+                '<h2 class="brochure-title"><span class="eyebrow">Brochure</span>' + esc(p.name || '') + '</h2>' +
+                '<div class="sflip" data-pdf="' + esc(brochureUrl) + '"></div></div></section>';
         }
 
-        if (next && next.slug) {
-            var nextHref = next.slug ? SUV.page('project.html?slug=' + encodeURIComponent(next.slug)) : SUV.page('project.html?id=' + encodeURIComponent(next.id));
-            html += '<a class="next-project" href="' + esc(nextHref) + '"><div class="inner"><div>' +
+        if (next && (next.slug || next.id)) {
+            html += '<a class="next-project" href="' + esc(SUV.projectUrl(next)) + '"><div class="inner"><div>' +
                 '<p class="eyebrow">Next project</p>' +
-                '<p class="name">' + esc(next.name || '') + ' <span aria-hidden="true">&rarr;</span></p>' +
-                '</div>';
-            if (next.cover_image_url) html += '<div class="thumb"><img src="' + esc(next.cover_image_url) + '" alt="" loading="lazy"></div>';
-            html += '</div></a>';
+                '<p class="name">' + esc(next.name || '') + ' <span aria-hidden="true">&rarr;</span></p></div>' +
+                (next.cover_image_url ? '<div class="thumb"><img ' + SUV.imgAttrs(next.cover_image_url, null, next.cover_image_srcset, '184px') + ' alt="" loading="lazy"></div>' : '') +
+            '</div></a>';
         }
 
-        root.innerHTML = '<article>' + html + '</article>';
-        SUV.split(root);
-        SUV.revealNow(root);
+        root.innerHTML = html;
+        if (window.SuvastuSplitWords) window.SuvastuSplitWords(root);
+        if (window.SuvastuReveal) window.SuvastuReveal(root);
         if (window.SuvastuSliders) window.SuvastuSliders();
 
-        if (brochureUrl) {
-            if (window.SuvastuFlipbook) {
-                window.SuvastuFlipbook.scan();
-            } else {
-                var fs = document.createElement('script');
-                fs.src = SUV.asset('js/pdf-flipbook.js');
-                fs.onload = function () { if (window.SuvastuFlipbook) window.SuvastuFlipbook.scan(); };
-                document.head.appendChild(fs);
-            }
-        }
+        if (brochureUrl) loadFlipbook();
+    }
+
+    // The brochure viewer pulls in pdf.js and a multi-megabyte PDF, so it waits
+    // until the reader is getting close to it.
+    function loadFlipbook() {
+        var target = root.querySelector('.sflip');
+        var run = function () {
+            if (window.SuvastuFlipbook) { window.SuvastuFlipbook.scan(); return; }
+            var fs = document.createElement('script');
+            fs.src = SUV.asset('js/pdf-flipbook.js');
+            fs.onload = function () { if (window.SuvastuFlipbook) window.SuvastuFlipbook.scan(); };
+            document.head.appendChild(fs);
+        };
+        if (!('IntersectionObserver' in window)) { run(); return; }
+        var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); run(); } }, { rootMargin: '600px 0px' });
+        io.observe(target);
     }
 })();

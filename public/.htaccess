@@ -4,6 +4,10 @@
 
 Options -Indexes
 DirectoryIndex index.html index.php
+# Folder addresses without a trailing slash are handled by the rewrite rules below
+<IfModule mod_dir.c>
+    DirectorySlash Off
+</IfModule>
 
 # This directory IS the web root — explicitly grant access. This overrides the
 # deny-all rule in the project-root .htaccess when deployed as a subdirectory
@@ -25,15 +29,33 @@ DirectoryIndex index.html index.php
     RewriteRule (^|/)\.htaccess - [F,L]
     RewriteRule \.(sql|log|md|ini|sh|bak)$ - [F,L,NC]
 
+
+    # --- Public pages: metadata, structured data and first content are added
+    #     on the server by page.php (the .html files stay the page source).
+    RewriteRule ^$ page.php?p=index [L,QSA]
+    RewriteRule ^(index|projects|project|studio|landmark|about|contact|land-owner)\.html$ page.php?p=$1 [L,QSA]
+    RewriteRule ^project/([A-Za-z0-9-]+)/?$ page.php?p=project&slug=$1 [L,QSA]
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^robots\.txt$ robots.php [L]
+
+    # --- API folders called without a trailing slash (e.g. POST /api/v1/admin/leads).
+    #     A redirect here would turn the POST into a GET and lose the data.
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{REQUEST_FILENAME}/index.php -f
+    RewriteRule ^(api/v1/.*[^/])$ $1/index.php [L,QSA]
+
+    # Other folders (/admin, /super-admin): add the trailing slash
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteCond %{THE_REQUEST} \s([^\s?]*[^\s?/])[\s?]
+    RewriteRule [^/]$ %1/ [R=301,L]
+
     # Serve real files and directories directly
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
-    # SEO-friendly project URLs: /project/{slug} -> project.php?slug=
-    RewriteRule ^project/([A-Za-z0-9-]+)/?$ project.php?slug=$1 [L,QSA]
-
-    # Everything else goes through the router (API mapping + friendly 404)
+    # Everything else goes through the router (API mapping, old WordPress
+    # addresses, friendly 404)
     RewriteRule ^ router.php [L]
 </IfModule>
 
@@ -43,6 +65,22 @@ DirectoryIndex index.html index.php
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Compression and browser caching
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 month"
+    ExpiresByType image/png "access plus 1 month"
+    ExpiresByType image/jpeg "access plus 1 month"
+    ExpiresByType video/mp4 "access plus 1 month"
 </IfModule>
 
 # NOTE: uploaded files are stored in app/storage/uploads/ which is OUTSIDE

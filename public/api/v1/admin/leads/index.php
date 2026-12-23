@@ -11,9 +11,9 @@ if ($method === 'GET') {
         'status' => $_GET['status'] ?? null,
         'source' => $_GET['source'] ?? null,
         'q' => $_GET['q'] ?? null,
-        'assigned' => $_GET['assigned'] ?? null,
+        'assigned' => ($_GET['assigned'] ?? '') === 'me' ? (int)$admin['id'] : ($_GET['assigned'] ?? null),
     ];
-    json_ok(LeadRepository::list($f, max(1, (int)($_GET['page'] ?? 1)), min(100, (int)($_GET['per_page'] ?? 25))));
+    json_ok(LeadRepository::list($f, max(1, (int)($_GET['page'] ?? 1)), min(100, max(1, (int)($_GET['per_page'] ?? 25)))));
 }
 
 if ($method === 'POST') {
@@ -24,7 +24,8 @@ if ($method === 'POST') {
     $email = Validators::email($in['email'] ?? null);
     $errors = [];
     if (!$name) $errors['full_name'] = 'Name is required.';
-    if (!$phone) $errors['phone'] = 'Phone is required.';
+    if (!$phone) $errors['phone'] = 'A valid phone number is required.';
+    if (!empty($in['email']) && !$email) $errors['email'] = 'A valid email is required.';
     if ($errors) json_error('Validation failed.', 422, $errors);
     $id = LeadRepository::create([
         'full_name' => $name, 'phone' => $phone, 'email' => $email,

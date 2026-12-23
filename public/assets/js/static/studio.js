@@ -4,17 +4,26 @@
     var SUV = window.SUVASTU;
     if (!SUV) return;
 
-    var FALLBACK_IMG = 'img/akber-center.webp';
     var FALLBACK_PLACES = ['Gulshan', 'Dhanmondi', 'Bashundhara', 'New Eskaton'];
 
     function renderMarquee(places) {
         var track = document.getElementById('studioMarqueeTrack');
-        if (!track) return;
-        var html = '';
-        places.concat(places).forEach(function (place) {
-            html += '<span>' + SUV.esc(place) + '<span class="dot"></span></span>';
+        if (track && window.SuvastuMarquee) window.SuvastuMarquee(track, places);
+    }
+
+    function show(projects) {
+        var img = document.getElementById('studioHeroImg');
+        var p = projects[0];
+        if (img && p && p.cover_image_url) {
+            if (p.cover_image_srcset) { img.sizes = '(min-width: 900px) 56vw, 92vw'; img.srcset = p.cover_image_srcset; }
+            img.src = p.cover_image_large || p.cover_image_url;
+        }
+        var places = [];
+        projects.forEach(function (x) {
+            var loc = String(x.location_name || '').trim();
+            if (loc && places.indexOf(loc) === -1) places.push(loc);
         });
-        track.innerHTML = html;
+        renderMarquee(places.length ? places : FALLBACK_PLACES);
     }
 
     SUV.ready.then(function (s) {
@@ -22,28 +31,12 @@
         var lead = document.getElementById('studioLeadFounded');
         if (lead) lead.textContent = founded;
         var counter = document.getElementById('studioFounded');
-        if (counter) {
-            counter.setAttribute('data-count', founded);
-            counter.setAttribute('data-from', '1960');
-            counter.textContent = founded;
-        }
-        return fetch(SUV.api('projects/index.php?per_page=4'), { headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-                var projects = (res && res.success && res.data && res.data.projects) ? res.data.projects : [];
-                var img = document.getElementById('studioHeroImg');
-                if (img) img.src = (projects[0] && projects[0].cover_image_url) ? projects[0].cover_image_url : SUV.asset(FALLBACK_IMG);
-                var places = [];
-                projects.forEach(function (p) {
-                    var loc = String(p.location_name || '').trim();
-                    if (loc && places.indexOf(loc) === -1) places.push(loc);
-                });
-                renderMarquee(places.length ? places : FALLBACK_PLACES);
-            })
-            .catch(function () {
-                var img = document.getElementById('studioHeroImg');
-                if (img) img.src = SUV.asset(FALLBACK_IMG);
-                renderMarquee(FALLBACK_PLACES);
-            });
+        if (counter) counter.setAttribute('data-count', founded);
     });
+
+    if (SUV.boot.projects) { show(SUV.boot.projects.projects); return; }
+    fetch(SUV.api('projects/index.php?per_page=4'), { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { show((res && res.success && res.data && res.data.projects) || []); })
+        .catch(function () { show([]); });
 })();

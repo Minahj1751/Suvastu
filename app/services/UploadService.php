@@ -16,7 +16,7 @@ final class UploadService
     public static function storeImage(array $file, string $subdir = 'projects'): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'Upload failed or no file received.'];
+            return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
         }
         // UPLOAD_MAX_BYTES=0 means unlimited (still bounded by PHP's own limits)
         $max = Config::int('UPLOAD_MAX_BYTES', 0);
@@ -65,7 +65,7 @@ final class UploadService
     public static function storePdf(array $file, string $subdir = 'brochures'): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'Upload failed or no file received.'];
+            return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
         }
         $max = Config::int('UPLOAD_MAX_BYTES', 0);
         if ($max > 0 && ($file['size'] ?? 0) > $max) {
@@ -137,7 +137,7 @@ final class UploadService
     public static function storeMedia(array $file, string $subdir = 'hero'): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'Upload failed or no file received.'];
+            return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
         }
         $max = Config::int('UPLOAD_MAX_BYTES', 0);
         if ($max > 0 && ($file['size'] ?? 0) > $max) {
@@ -188,7 +188,7 @@ final class UploadService
     public static function storeVideo(array $file, string $subdir = 'hero'): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'Upload failed or no file received.'];
+            return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
         }
         $max = Config::int('UPLOAD_MAX_BYTES', 0);
         if ($max > 0 && ($file['size'] ?? 0) > $max) {
@@ -229,23 +229,78 @@ final class UploadService
         return $real;
     }
 
-    /** Stream an uploaded file to the client (prevents direct web access). */
-    public static function stream(string $rel): void
+    /**
+     * Send a stored file to the browser. Supports byte ranges (Safari and iOS
+     * refuse to play video without them) and long-lived caching: stored names
+     * are random and never reused, so a given URL always means the same bytes.
+     */
+    public static function stream(string $rel, ?int $width = null): void
     {
-        $real = self::resolve($rel);
+        // Release the session lock so a page full of images downloads in parallel
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+
+        $real = $width ? (ImageService::variant($rel, $width) ?? ImageService::resolve($rel)) : self::resolve($rel);
         if ($real === null || !is_file($real)) {
             http_response_code(404);
+            header('Cache-Control: no-store');
             exit('Not found');
         }
+
         $mime = mime_content_type($real) ?: 'application/octet-stream';
+        if ($mime === 'video/x-m4v') $mime = 'video/mp4'; // same container; Firefox rejects the x-m4v label
+        $size = (int)filesize($real);
+        $modified = (int)filemtime($real);
+        $etag = '"' . sha1($real . $size . $modified) . '"';
+
+        header_remove('Pragma');
+        header_remove('Expires');
         header('Content-Type: ' . $mime);
         if ($mime === 'image/svg+xml') {
             header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
         }
-        header('Content-Length: ' . filesize($real));
-        header('Cache-Control: private, max-age=3600');
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('ETag: ' . $etag);
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modified) . ' GMT');
+        header('Accept-Ranges: bytes');
         header('X-Content-Type-Options: nosniff');
-        readfile($real);
+
+        if (trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
+            http_response_code(304);
+            exit;
+        }
+
+        $start = 0;
+        $end = $size - 1;
+        if (preg_match('/^bytes=(\d*)-(\d*)$/', trim((string)($_SERVER['HTTP_RANGE'] ?? '')), $m) && ($m[1] !== '' || $m[2] !== '')) {
+            if ($m[1] === '') {
+                $start = max(0, $size - (int)$m[2]);
+            } else {
+                $start = (int)$m[1];
+                if ($m[2] !== '') $end = min((int)$m[2], $size - 1);
+            }
+            if ($start > $end || $start >= $size) {
+                http_response_code(416);
+                header('Content-Range: bytes */' . $size);
+                exit;
+            }
+            http_response_code(206);
+            header("Content-Range: bytes $start-$end/$size");
+        }
+        header('Content-Length: ' . ($end - $start + 1));
+        if (request_method() === 'HEAD') exit;
+
+        while (ob_get_level() > 0) ob_end_clean();
+        $fh = fopen($real, 'rb');
+        fseek($fh, $start);
+        $left = $end - $start + 1;
+        while ($left > 0 && !feof($fh) && !connection_aborted()) {
+            $chunk = fread($fh, min(262144, $left));
+            if ($chunk === false) break;
+            $left -= strlen($chunk);
+            echo $chunk;
+            flush();
+        }
+        fclose($fh);
         exit;
     }
 
@@ -253,5 +308,6 @@ final class UploadService
     {
         $real = self::resolve($rel);
         if ($real && is_file($real)) @unlink($real);
+        ImageService::forget($rel);
     }
 }

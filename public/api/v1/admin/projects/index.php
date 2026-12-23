@@ -16,6 +16,7 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    reject_oversized_upload();
     Csrf::verifyApiOrFail();
     $in = request_input();
     [$data, $errors] = ProjectInput::validate($in);

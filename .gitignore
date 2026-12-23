@@ -4,5 +4,6 @@ vendor/
 app/storage/logs/*
 app/storage/uploads/*
 app/storage/ratelimit/*
+app/storage/cache/*
 !.gitkeep
 *.log

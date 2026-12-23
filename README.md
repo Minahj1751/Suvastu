@@ -6,16 +6,20 @@ integrated monolith deployable on ordinary PHP/MySQL shared hosting (cPanel).
 
 ## 1. Features
 
-- Public site: Home (scroll-driven Three.js building animation), About,
-  Contact, All Projects (category + status filters, **location-only search**),
-  Land Owner enquiry form.
+- Public site: Home (video or slideshow hero), Projects (category + status
+  filters, **location-only search**, Previous/Next pager), project pages with
+  gallery and brochure, Studio, Landmark, About, Contact and Land Owner forms.
+- SEO: server-rendered titles, descriptions, canonical links, Open Graph and
+  Schema.org data, automatic sitemap and robots.txt, 301 redirects including a
+  map of the old WordPress addresses.
 - REST API (`/api/v1/`) with JSON responses, pagination, server-side validation.
 - Landowner enquiries: stored in MySQL, email notification via SMTP (PHPMailer),
   honeypot + rate-limit + optional reCAPTCHA spam protection.
-- Admin panel (`/admin/`): project CRUD with image uploads, query management,
-  contact settings, own-password change, OTP + JWT password reset.
+- Admin panel (`/admin/`): project CRUD with image, brochure and SEO fields,
+  Leads CRM with notes, follow-ups and CSV export, query management, homepage
+  hero, contact settings, own-password change, OTP + JWT password reset.
 - Super Admin panel (`/super-admin/`): admin account management, branding/logo,
-  global settings, audit logs, system health.
+  global settings, SEO & analytics, audit logs, system health.
 - Security: PDO prepared statements, bcrypt password hashing, secure sessions
   (HttpOnly/Secure/SameSite, regeneration, idle+absolute timeouts), CSRF tokens,
   RBAC enforced server-side, rate limiting, audit logging, secure upload handling,
@@ -25,46 +29,48 @@ integrated monolith deployable on ordinary PHP/MySQL shared hosting (cPanel).
 
 - PHP **≥ 8.0** (8.1/8.2 recommended), MySQL 5.7+/MariaDB 10.3+, PDO_MYSQL
 - Extensions: `pdo_mysql`, `openssl`, `fileinfo`, `mbstring`
-- PHPMailer 6 (Composer), vendored Three.js r128 + GSAP 3.12 + ScrollTrigger
+- Recommended: `gd` with WebP (small copies of large photos), `exif`
+- PHPMailer 6 (Composer)
 - Frontend: semantic HTML5, CSS3, Vanilla JS — no framework, no Node.js runtime
 
 ## 3. Architecture & folder structure
 
 ```
 suvastu-real-estate/
-├── public/                  # WEB ROOT — only this dir is publicly reachable
-│   ├── index.php            # front-controller fallback + 404
-│   ├── about.php contact.php projects.php land-owner.php
-│   ├── includes/            # site-header/footer, admin-header/footer
-│   ├── admin/               # Normal Admin pages (login, dashboard, projects,
-│   │                       #   queries, settings, account, forgot-password)
-│   ├── super-admin/         # Developer-only pages (dashboard, admins,
-│   │                       #   settings, audit-logs, system, login)
+├── public/                  # WEB ROOT: only this folder is publicly reachable
+│   ├── index.html projects.html project.html studio.html landmark.html
+│   │   about.html contact.html land-owner.html 404.html   # page content
+│   ├── page.php             # serves those pages with SEO tags and live data
+│   ├── sitemap.php robots.php   # answer /sitemap.xml and /robots.txt
+│   ├── .htaccess            # clean addresses, redirects, caching, headers
+│   ├── .user.ini            # upload limits
+│   ├── admin/  super-admin/ # the two admin panels
 │   ├── api/v1/              # REST endpoints (see §14)
-│   │   ├── auth/  projects/  queries/(via landowner-queries.php)
-│   │   ├── admin/  super-admin/  file.php
-│   └── assets/              # css/, js/, vendor/ (three, gsap), images/
-├── app/                     # PRIVATE — never web-accessible
+│   ├── includes/            # admin header/footer, project card
+│   └── assets/
+│       ├── css/site.css     # public design system
+│       ├── css/style.css    # admin design
+│       ├── js/              # site-static.js (shared), static/*.js (per page),
+│       │                    #   cursor.js, lightbox.js, admin.js
+│       └── fonts/ images/ img/ vendor/
+├── app/                     # PRIVATE: never web-accessible
 │   ├── bootstrap.php        # config, autoload, session, headers, exceptions
-│   ├── config/Config.php    # .env loader
+│   ├── config/              # Config.php (.env loader), redirects.php
 │   ├── core/                # Auth (RBAC), Csrf, Jwt, RateLimiter
-│   ├── database/Database.php# PDO singleton
-│   ├── repositories/        # Admin, Project, Query, Settings, OTP, ResetToken
-│   ├── services/            # Mailer (PHPMailer), UploadService, AuditService
-│   ├── validators/          # Validators, ProjectInput
-│   ├── helpers/functions.php
-│   ├── storage/             # logs/, uploads/, ratelimit/ (private)
-├── database/schema.sql
-├── docs/                    # deployment.md, email.md
-├── tools/                   # create-super-admin.php, send-test-mail.php,
-│                           #   migrate.php, selftest.php
-├── .env.example  .env(gitignored)  composer.json  .htaccess
-└── README.md
+│   ├── database/  repositories/  validators/  helpers/
+│   ├── services/            # PageRenderer, SeoService, RedirectService,
+│   │                        #   ImageService, UploadService, Mailer, AuditService
+│   └── storage/             # uploads/, cache/, logs/, ratelimit/
+├── database/                # install-fresh.sql (all tables, empty),
+│                            #   schema.sql + upgrade-2026-12.sql (history)
+├── deployment/              # cPanel guide: start with README.md
+├── docs/  tools/  vendor/
+└── .env.example  .env (git-ignored)  composer.json  .htaccess
 ```
 
 `app/` sits outside `public/`. On hosts that cannot place files outside the
 docroot, the project root `.htaccess` denies all web access and
-`app/storage/**/.htaccess` adds a second layer — see docs/deployment.md.
+`app/storage/**/.htaccess` adds a second layer. See `deployment/`.
 
 ## 4–6. Local setup (XAMPP)
 
@@ -73,7 +79,7 @@ docroot, the project root `.htaccess` denies all web access and
    (or any htdocs subfolder).
 3. Create database `suvastu_real_estate` in phpMyAdmin
    (http://localhost/phpmyadmin → New → name it → utf8mb4_unicode_ci → Create).
-4. Select the DB → **Import** → choose `database/schema.sql` → Go.
+4. Select the DB → **Import** → choose `database/install-fresh.sql` → Go.
 5. Copy `.env.example` → `.env` and set values (defaults already work for
    XAMPP: `DB_USER=root`, `DB_PASS=` empty, `APP_ENV=development`).
 6. Run `composer install` in the project folder (installs PHPMailer).
@@ -121,7 +127,7 @@ php tools/create-super-admin.php
 Prompts for name/email/password (hidden input). Re-running with the same email
 updates the password. **No default credentials exist anywhere in the code.**
 No SSH? Use the temporary `setup-once.php` runner described in
-docs/deployment.md, then delete it.
+`deployment/05-APPLICATION-CONFIGURATION.md`, then delete it.
 
 ## 12. Normal Admin accounts
 
@@ -141,7 +147,8 @@ Admins log in at `/admin/login.php`. Password reset for any admin:
 | Change own password | ✅ | ✅ |
 | Manage admin accounts | ❌ | ✅ (normal admins only) |
 | Suspend/activate admins | ❌ | ✅ |
-| Site branding, logo, hero, social | ❌ | ✅ |
+| Homepage hero | ✅ | ✅ |
+| Site branding, logo, social, SEO & analytics | ❌ | ✅ |
 | Audit logs, system health | ❌ | ✅ |
 
 Enforcement is server-side in `Auth::requireRole()` on every protected page and
@@ -187,6 +194,9 @@ Session-authenticated endpoints also require the `X-CSRF-Token` header
 | `GET admin/settings` / `PATCH admin/settings` | Contact settings only (allowlisted keys). |
 | `POST admin/account` | `{current_password, new_password, new_password_confirm}` — invalidates all sessions. |
 
+| `GET/POST admin/leads/`, `admin/leads/item.php`, `note.php`, `followup.php`, `followup-done.php` | Leads CRM: list, create, update, notes, follow-ups. |
+| `GET/POST/PATCH/DELETE admin/hero` | Homepage hero mode, texts and media. |
+
 ### Super Admin only (role: super_admin)
 
 | Method & path | Notes |
@@ -199,15 +209,20 @@ Session-authenticated endpoints also require the `X-CSRF-Token` header
 | `POST super-admin/settings` | Multipart `logo` upload. |
 | `GET super-admin/audit-logs?action=&page=` | Audit trail with actor join. |
 
-## 15. Frontend ↔ API wiring
+## 15. How the pages are put together
 
-- `public/assets/js/main.js` — injects `window.SUVASTU_PUBLIC_API`, renders
-  homepage project cards from `GET /api/v1/projects`.
-- `projects.js` — chips set `category`/`status`, search box sets `location`,
-  pagination; all via `fetch`.
-- `landowner.js` — posts the enquiry form as JSON to `POST /landowner-queries`.
-- `admin.js` — `Admin.api(path, opts)` wrapper: same-origin credentials,
-  `X-CSRF-Token` header, JSON or FormData bodies, 401 → login redirect.
+- The text of each public page is in its `.html` file. `public/page.php` serves
+  it, fills in contact details, projects and SEO tags, and passes the data to
+  the scripts so the first view needs no extra request.
+- `assets/js/static/{home,projects,project,studio,landmark,contact,landowner}.js`
+  handle the behaviour of one page each. `site-static.js` is shared (menu, theme,
+  reveal animation, image sizes).
+- `cursor.js` draws the round cursor and its VIEW state. It only starts on
+  devices with a mouse and never receives clicks itself.
+- `admin.js`: `Admin.api(path, opts)` wrapper with `X-CSRF-Token` header,
+  401 → login redirect.
+- Large uploads are served through `api/v1/file.php?path=…&w=…`, which creates
+  a smaller WebP copy once and keeps it in `app/storage/cache/`.
 
 ## 16. Managing projects (admin UI)
 
@@ -227,16 +242,12 @@ New → Contacted → In Progress → Closed.
 `/super-admin/settings.php` → upload logo (Super Admin only). Served privately
 via `file.php`; replaces the previous file.
 
-## 19. Homepage animation
+## 19. Animation
 
-`public/assets/js/building.js` + vendored `three.min.js`, `gsap.min.js`,
-`ScrollTrigger.min.js` in `assets/vendor/`. Scroll progress reveals
-foundation → frame → walls → finished building. Behavior:
-
-- `prefers-reduced-motion` → section hidden entirely.
-- WebGL/script failure → section hidden; page unaffected.
-- `<noscript>` fallback explains the feature.
-- Tune stage pacing in `building.js` (`onUpdate` thresholds, camera, colors).
+Images rise into view once as they enter the screen, project cards follow each
+other with a short delay, and pages fade in. All of it is in `site.css` and
+`site-static.js`. With "reduce motion" turned on in the operating system,
+everything appears immediately. Without JavaScript nothing stays hidden.
 
 ## 20. Tests & security checks
 
@@ -252,15 +263,16 @@ lookups scoped), privilege escalation (role allowlists, no role field accepted
 from input), CSRF (tokens on all state-changing requests), upload abuse
 (MIME+finfo+getimagesize+random names+private storage).
 
-## 21–23. Shared-hosting deployment & WordPress coexistence
+## 21–23. cPanel deployment and WordPress migration
 
-See **docs/deployment.md** — Option A (subdirectory, WordPress untouched) and
-Option B (subdomain) are documented step-by-step, including no-SSH Composer and
-the temporary setup-runner for first-time Super Admin creation.
+See **[deployment/](deployment/README.md)**. Open
+`deployment/deployment-guide.html` for the visual version. It covers the testing
+subdomain, database, configuration, SEO, moving the main domain and rolling back.
 
 ## 24. Production configuration
 
 - `APP_ENV=production`, `APP_DEBUG=false`
+- `SEO_NOINDEX=true` on test copies, `false` on the live domain
 - HTTPS enforced (bootstrap redirects when not HTTPS; also enable host SSL)
 - `.env` outside web root; least-privilege DB user
 - `php_flag engine off` + `Require all denied` inside `app/storage/uploads/`
@@ -284,7 +296,7 @@ the temporary setup-runner for first-time Super Admin creation.
 | Uploads fail | `upload_max_filesize`/`post_max_size`; `app/storage/uploads/` writable |
 | Images 404 | `file.php?path=` param; file exists under `app/storage/uploads/` |
 | Emails not arriving | docs/email.md — SMTP creds, SPF/DKIM/DMARC, logs |
-| Animation missing | WebGL support; check browser console; libs in `assets/vendor/` |
+| Images heavy or slow | `gd` with WebP active? See System Health. `php tools/build-image-cache.php` prepares all copies. |
 | Subdirectory assets 404 | Set `APP_BASE_PATH=/real-estate` in `.env` |
 
 ## 27. Go-live checklist & known limitations

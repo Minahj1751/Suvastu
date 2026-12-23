@@ -1,5 +1,6 @@
 <?php
 // GET /api/v1/landmark.php — published landmark for the static landmark page.
+define('SUVASTU_NO_SESSION', true);
 require_once dirname(__DIR__, 3) . '/app/bootstrap.php';
 
 if (request_method() !== 'GET') json_error('Method not allowed.', 405);

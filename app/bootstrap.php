@@ -47,7 +47,9 @@ if (Config::isDebug()) {
 ini_set('log_errors', '1');
 
 // ---------------- Session ----------------
-if (session_status() === PHP_SESSION_NONE) {
+// Public read-only entry points define SUVASTU_NO_SESSION: visitors then get no
+// cookie, pages stay cacheable, and parallel requests don't queue on the session lock.
+if (!defined('SUVASTU_NO_SESSION') && session_status() === PHP_SESSION_NONE) {
     $name = Config::get('SESSION_NAME', 'suvastu_admin');
     session_name($name);
     session_set_cookie_params([
@@ -92,13 +94,13 @@ if (!headers_sent()) {
     // CSP: allow self + inline styles/scripts minimal. Adjust per deployment.
     if (Config::bool('CSP_ENABLED', true)) {
         $csp = "default-src 'self'; "
-             . "script-src 'self' 'unsafe-inline'; "
+             . "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.google-analytics.com https://connect.facebook.net; "
              . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
              . "font-src 'self' https://fonts.gstatic.com; "
-             . "img-src 'self' data: blob:; "
+             . "img-src 'self' data: blob: https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com; "
              . "media-src 'self'; "
-             . "frame-src https://www.google.com https://maps.google.com; "
-             . "connect-src 'self'; "
+             . "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com; "
+             . "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com; "
              . "frame-ancestors 'self'; "
              . "base-uri 'self'; "
              . "form-action 'self'; ";
