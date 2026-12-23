@@ -7,6 +7,16 @@ final class ProjectRepository
     public static function categories(): array { return self::CATEGORIES; }
     public static function statuses(): array { return self::STATUSES; }
 
+    /** Distinct locations used by published projects for public search filters. */
+    public static function publicLocations(): array
+    {
+        return array_column(Database::all(
+            "SELECT DISTINCT location_name FROM projects
+             WHERE is_published = 1 AND TRIM(location_name) <> ''
+             ORDER BY location_name"
+        ), 'location_name');
+    }
+
     /** Public listing: published only, optional filters + location-only search. */
     public static function publicList(array $filters, int $page, int $perPage): array
     {
@@ -22,8 +32,13 @@ final class ProjectRepository
             $params[] = $filters['status'];
         }
         if (!empty($filters['location'])) {
-            $where[] = 'p.location_name LIKE ?';
-            $params[] = '%' . $filters['location'] . '%';
+            if (!empty($filters['location_exact'])) {
+                $where[] = 'p.location_name = ?';
+                $params[] = $filters['location'];
+            } else {
+                $where[] = 'p.location_name LIKE ?';
+                $params[] = '%' . $filters['location'] . '%';
+            }
         }
         $whereSql = implode(' AND ', $where);
 
@@ -32,7 +47,8 @@ final class ProjectRepository
 
         $rows = Database::all(
             "SELECT p.id, p.name, p.slug, p.category, p.status, p.location_name,
-                    p.short_description, p.cover_image, p.created_at
+                    p.short_description, LEFT(p.description, 500) AS description_excerpt,
+                    p.cover_image, p.unit_sizes, p.storeys, p.created_at
              FROM projects p WHERE $whereSql
              ORDER BY p.created_at DESC, p.id DESC
              LIMIT ? OFFSET ?",

@@ -5,6 +5,11 @@
 (function () {
     'use strict';
     var pl = document.getElementById('preloader');
+    if (!document.body || document.body.getAttribute('data-page') !== 'home') {
+        document.documentElement.classList.remove('loading');
+        if (pl && pl.parentNode) pl.parentNode.removeChild(pl);
+        return;
+    }
     if (!pl) return;
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var MIN_MS = reduce ? 300 : 2200;

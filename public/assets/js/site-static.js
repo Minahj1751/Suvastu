@@ -306,16 +306,24 @@
                 ' alt="' + esc((p.name || '') + ', ' + (p.location_name || '')) + ' — architectural rendering" width="800" height="800" loading="' + (index < 3 ? 'eager' : 'lazy') + '" decoding="async">'
             : '<div class="no-image">No image</div>';
         var status = SITE.statusLabel(p.status);
-        var short = String(p.short_description || '');
-        if (short.length > 110) short = short.slice(0, 107) + '…';
+        var description = String(p.description_excerpt || '').trim();
+        var unitSizes = String(p.unit_sizes || '').trim() || 'Not listed';
+        var storeys = Number(p.storeys) > 0 ? Math.floor(Number(p.storeys)) + ' storeys' : 'Not listed';
         return '' +
             '<article class="project-card-wrap reveal rise" style="--d:' + (index % 3 * 0.1) + 's">' +
                 '<a class="project-card" href="' + esc(SITE.projectUrl(p)) + '">' +
-                    '<div class="media">' + img + '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status) + '</span></div>' +
+                    '<div class="media">' + img +
+                        '<p class="loc">' + esc(p.location_name || '') + '</p>' +
+                        '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status) + '</span>' +
+                        '<div class="project-card-info" aria-label="Project information">' +
+                            '<div class="project-card-info-item"><span class="info-label">Category</span><span class="info-value">' + esc(SITE.categoryLabel(p.category)) + '</span></div>' +
+                            '<div class="project-card-info-item"><span class="info-label">Size</span><span class="info-value">' + esc(unitSizes) + '</span></div>' +
+                            '<div class="project-card-info-item"><span class="info-label">Storeys</span><span class="info-value">' + esc(storeys) + '</span></div>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="body">' +
-                        '<p class="loc">' + String(index + 1).padStart(2, '0') + ' — ' + esc(p.location_name || '') + '</p>' +
                         '<h3>Suvastu <em>' + esc(p.name || '') + '</em></h3>' +
-                        (short ? '<p class="desc">' + esc(short) + '</p>' : '') +
+                        (description ? '<p class="desc">' + esc(description) + '</p><span class="read-more">Read more</span>' : '') +
                         '<div class="foot"><span class="ptype">' + esc(SITE.categoryLabel(p.category)) + '</span><span class="go">' + ARROW + '</span></div>' +
                     '</div>' +
                 '</a>' +

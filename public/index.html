@@ -47,11 +47,31 @@
             </h1>
             <div class="hero-foot">
                 <p data-setting="hero_subtitle">Creating spaces that become part of the city — guided by location, considered design and three decades of trust.</p>
-                <a class="scroll-cue" href="#practice">
-                    <span class="eyebrow">Scroll to explore</span>
-                    <span class="track" aria-hidden="true"></span>
-                </a>
             </div>
+        </div>
+        <div class="hero-search">
+            <form class="property-search" id="propertySearchForm" action="projects.html" method="get" role="search" aria-label="Find a property">
+                <label class="property-search-field">
+                    <span>Status</span>
+                    <select name="status" id="propertyStatus">
+                        <option value="">All Status</option>
+                        <option value="ongoing">Ongoing</option>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                </label>
+                <label class="property-search-field">
+                    <span>Location</span>
+                    <select name="location" id="propertyLocation">
+                        <option value="">All Locations</option>
+                    </select>
+                </label>
+                <button class="property-search-submit" type="submit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span>Search</span>
+                </button>
+            </form>
+            <p class="property-search-message" id="propertySearchMessage" role="status" aria-live="polite"></p>
         </div>
     </section>
 

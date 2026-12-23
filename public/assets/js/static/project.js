@@ -72,13 +72,22 @@
         '</div></header>';
 
         // Slides: cover first, then the gallery, each image once
-        var slides = [{ url: hero, large: p.cover_image_large, srcset: p.cover_image_srcset }];
+        var slides = p.cover_image_url
+            ? [{ url: hero, large: p.cover_image_large, srcset: p.cover_image_srcset }]
+            : [];
         images.forEach(function (im) {
             if (!im || !im.image_path) return;
             var u = im.image_url || file(im.image_path);
             if (!slides.some(function (s) { return s.url === u; })) slides.push({ url: u, large: im.image_large, srcset: im.image_srcset });
         });
-        html += '<div class="stage"><div class="slides">' + slides.map(function (s, i) {
+        if (!slides.length) slides.push({ url: hero, large: p.cover_image_large, srcset: p.cover_image_srcset });
+        var thumbnailHtml = slides.length > 1
+            ? '<div class="project-thumbnails" role="group" aria-label="Project images">' + slides.map(function (s, i) {
+                var thumb = s.srcset ? s.srcset.split(' ')[0] : s.url;
+                return '<button type="button" data-slide-to="' + i + '" aria-label="Show project image ' + (i + 1) + '" aria-current="' + (i === 0 ? 'true' : 'false') + '"' + (i === 0 ? ' class="active"' : '') + '><img src="' + esc(thumb) + '" alt="" loading="' + (i === 0 ? 'eager' : 'lazy') + '" decoding="async"></button>';
+            }).join('') + '</div>'
+            : '';
+        html += '<div class="project-gallery-viewer"><div class="stage"><div class="slides">' + slides.map(function (s, i) {
             var thumb = s.srcset ? s.srcset.split(' ')[0] : s.url;
             var sizes = '(min-width: 900px) 76vh, 100vw';
             // Later slides wait in data-src until the slider is about to show them
@@ -86,7 +95,7 @@
                 ? '<img class="blur" src="' + esc(thumb) + '" alt="" aria-hidden="true"><img ' + SUV.imgAttrs(s.url, s.large, s.srcset, sizes) + ' alt="' + esc(alt) + '" fetchpriority="high">'
                 : '<img class="blur" data-src="' + esc(thumb) + '" alt="" aria-hidden="true"><img data-src="' + esc(s.large || s.url) + '"' + (s.srcset ? ' data-srcset="' + esc(s.srcset) + '" sizes="' + sizes + '"' : '') + ' alt="' + esc(alt) + '">') +
             '</div>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div></div>' + thumbnailHtml + '</div>';
 
         function factValue(label, value) {
             if (label === 'Status' && p.status) return '<span class="status-pill ' + esc(p.status) + '">' + esc(value) + '</span>';
@@ -102,17 +111,6 @@
             '<div class="project-facts reveal d1"><h2 class="eyebrow">Key facts</h2><dl>' +
             facts.map(function (f) { return '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + factValue(f[0], f[1]) + '</dd></div>'; }).join('') +
             '</dl></div></div></section>';
-
-        var gallery = images.filter(function (im) { return im && im.image_path; });
-        if (gallery.length) {
-            html += '<section class="section flush-top"><div class="wrap"><h2 class="title-lg">Gallery</h2><div class="gallery-grid">' +
-                gallery.map(function (im, i) {
-                    var u = im.image_url || file(im.image_path);
-                    var label = im.alt_text || p.name || '';
-                    return '<figure class="reveal" style="--d:' + (i % 4 * 0.07) + 's"><button type="button" data-cursor="view" data-lightbox="' + esc(im.image_large || u) + '" data-caption="' + esc(im.alt_text || '') + '" aria-label="Open image ' + (i + 1) + (label ? ': ' + esc(label) : '') + '">' +
-                        '<img ' + SUV.imgAttrs(u, im.image_large, im.image_srcset, '(min-width: 1200px) 320px, (min-width: 640px) 31vw, 46vw') + ' alt="' + esc(label) + '" loading="lazy" decoding="async"></button></figure>';
-                }).join('') + '</div></div></section>';
-        }
 
         if (units.length) {
             var COLS = ['Unit', 'Floor', 'Type', 'Size', 'Beds', 'Baths', 'Status', 'Price'];

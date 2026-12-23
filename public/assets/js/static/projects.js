@@ -11,11 +11,12 @@
     var resultNote = document.getElementById('resultNote');
     if (!grid || !pager) return;
 
-    var state = { category: '', status: '', location: '', page: 1, perPage: 3 };
+    var state = { category: '', status: '', location: '', locationExact: false, page: 1, perPage: 3 };
     var params = new URLSearchParams(location.search);
     if (params.get('category')) state.category = params.get('category');
     if (params.get('status')) state.status = params.get('status');
     if (params.get('location')) { state.location = params.get('location'); if (searchInput) searchInput.value = state.location; }
+    state.locationExact = params.get('location_exact') === '1' && !!state.location;
     if (params.get('page')) state.page = Math.max(1, parseInt(params.get('page'), 10) || 1);
 
     function setActive(selector, attr, value) {
@@ -31,6 +32,7 @@
         if (state.category) q.set('category', state.category);
         if (state.status) q.set('status', state.status);
         if (state.location) q.set('location', state.location);
+        if (state.locationExact && state.location) q.set('location_exact', '1');
         if (state.page > 1) q.set('page', String(state.page));
         var url = SUV.page('projects.html') + (q.toString() ? '?' + q.toString() : '');
         if (url !== location.href) history.replaceState(null, '', url);
@@ -54,6 +56,7 @@
         if (state.category) q.set('category', state.category);
         if (state.status) q.set('status', state.status);
         if (state.location) q.set('location', state.location);
+        if (state.locationExact && state.location) q.set('location_exact', '1');
 
         fetch(SUV.api('projects/index.php?' + q.toString()), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json(); })
@@ -72,8 +75,14 @@
     function render(projects, pagination) {
         pager.innerHTML = '';
         if (!projects.length) {
-            grid.innerHTML = '<p class="empty-state">No projects found' +
-                (state.location ? ' for “' + SUV.esc(state.location) + '”' : '') + '. Try a different search.</p>';
+            var conditions = [];
+            var statusLabels = { ongoing: 'Ongoing', upcoming: 'Upcoming', completed: 'Completed' };
+            var categoryLabels = { residential: 'Residential', commercial: 'Commercial', residential_commercial: 'Mixed use' };
+            if (state.status) conditions.push(statusLabels[state.status] || SUV.esc(state.status));
+            if (state.category) conditions.push(categoryLabels[state.category] || SUV.esc(state.category));
+            if (state.location) conditions.push('“' + SUV.esc(state.location) + '”');
+            grid.innerHTML = '<p class="empty-state">No published projects found' +
+                (conditions.length ? ' matching ' + conditions.join(' and ') : '') + '. Try a different search.</p>';
             return;
         }
         grid.innerHTML = projects.map(function (p, i) { return SUV.projectCard(p, i); }).join('');
@@ -130,6 +139,7 @@
         form.addEventListener('submit', function (ev) {
             ev.preventDefault();
             state.location = searchInput ? searchInput.value.trim() : '';
+            state.locationExact = false;
             state.page = 1;
             syncUrl();
             load();
@@ -139,7 +149,7 @@
     // The browser's own "clear" button inside the search box
     if (searchInput) {
         searchInput.addEventListener('search', function () {
-            if (!searchInput.value && state.location) { state.location = ''; state.page = 1; syncUrl(); load(); }
+            if (!searchInput.value && state.location) { state.location = ''; state.locationExact = false; state.page = 1; syncUrl(); load(); }
         });
     }
 

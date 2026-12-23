@@ -231,20 +231,25 @@
             if (items.length < 2) return;
 
             var stage = slides.parentNode;
+            var thumbnailWrap = stage.parentNode.querySelector('.project-thumbnails');
+            var thumbnails = thumbnailWrap ? Array.prototype.slice.call(thumbnailWrap.querySelectorAll('[data-slide-to]')) : [];
             var interval = parseInt(slides.getAttribute('data-interval') || '5000', 10) || 5000;
             var i = 0, timer = null;
 
-            var dotsWrap = document.createElement('div');
-            dotsWrap.className = 'slider-dots';
-            var dots = items.map(function (_, n) {
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.setAttribute('aria-label', 'Go to image ' + (n + 1));
-                b.addEventListener('click', function () { go(n); start(); });
-                dotsWrap.appendChild(b);
-                return b;
-            });
-            stage.appendChild(dotsWrap);
+            var dots = [];
+            if (!thumbnails.length) {
+                var dotsWrap = document.createElement('div');
+                dotsWrap.className = 'slider-dots';
+                dots = items.map(function (_, n) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.setAttribute('aria-label', 'Go to image ' + (n + 1));
+                    b.addEventListener('click', function () { go(n); start(); });
+                    dotsWrap.appendChild(b);
+                    return b;
+                });
+                stage.appendChild(dotsWrap);
+            }
             [['prev', 'Previous image', '&lsaquo;', -1], ['next', 'Next image', '&rsaquo;', 1]].forEach(function (a) {
                 var b = document.createElement('button');
                 b.type = 'button';
@@ -266,14 +271,31 @@
                 load(i); load(i + 1);
                 items.forEach(function (el, k) { el.classList.toggle('active', k === i); });
                 dots.forEach(function (d, k) { d.classList.toggle('active', k === i); d.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+                thumbnails.forEach(function (b, k) {
+                    b.classList.toggle('active', k === i);
+                    b.setAttribute('aria-current', k === i ? 'true' : 'false');
+                });
+                if (thumbnailWrap && thumbnails[i]) {
+                    var thumbRect = thumbnails[i].getBoundingClientRect();
+                    var wrapRect = thumbnailWrap.getBoundingClientRect();
+                    if (thumbRect.left < wrapRect.left) {
+                        thumbnailWrap.scrollTo({ left: thumbnailWrap.scrollLeft - (wrapRect.left - thumbRect.left), behavior: 'smooth' });
+                    } else if (thumbRect.right > wrapRect.right) {
+                        thumbnailWrap.scrollTo({ left: thumbnailWrap.scrollLeft + (thumbRect.right - wrapRect.right), behavior: 'smooth' });
+                    }
+                }
             }
             function stop() { if (timer) clearInterval(timer); timer = null; }
             function start() { stop(); if (!reduceMotion) timer = setInterval(function () { if (!document.hidden) go(i + 1); }, interval); }
 
-            stage.addEventListener('mouseenter', stop);
-            stage.addEventListener('mouseleave', start);
-            stage.addEventListener('focusin', stop);
-            stage.addEventListener('focusout', start);
+            thumbnails.forEach(function (b, n) {
+                b.addEventListener('click', function () { go(n); start(); });
+            });
+            var interactionTarget = thumbnailWrap ? stage.parentNode : stage;
+            interactionTarget.addEventListener('mouseenter', stop);
+            interactionTarget.addEventListener('mouseleave', start);
+            interactionTarget.addEventListener('focusin', stop);
+            interactionTarget.addEventListener('focusout', start);
             var x0 = null;
             stage.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
             stage.addEventListener('touchend', function (e) {

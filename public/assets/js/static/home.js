@@ -34,6 +34,36 @@
     var allProjects = [];
     var totalProjects = 0;
     var searchInput = document.getElementById('projectSearchInput');
+    var propertySearchForm = document.getElementById('propertySearchForm');
+    var propertyLocation = document.getElementById('propertyLocation');
+    var propertySearchMessage = document.getElementById('propertySearchMessage');
+
+    function populatePropertyFilters(locations) {
+        if (propertyLocation) {
+            (locations || []).forEach(function (location) {
+                var name = String(location || '').trim();
+                if (!name) return;
+                var option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                propertyLocation.appendChild(option);
+            });
+        }
+    }
+
+    if (propertySearchForm) {
+        propertySearchForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var query = new URLSearchParams();
+            ['status', 'location'].forEach(function (name) {
+                var field = propertySearchForm.elements.namedItem(name);
+                if (field && field.value) query.set(name, field.value);
+            });
+            if (query.has('location')) query.set('location_exact', '1');
+            var destination = SUV.page('projects.html');
+            window.location.assign(destination + (query.toString() ? '?' + query.toString() : ''));
+        });
+    }
 
     function renderFeatured(list) {
         if (!featured) return;
@@ -144,12 +174,13 @@
         });
     }
 
-    function show(projects, total) {
+    function show(projects, total, locations) {
         allProjects = projects;
         totalProjects = total;
         renderFeatured(projects.slice(0, 3));
         renderMarquee(placesFrom(projects));
         renderIndex(projects);
+        populatePropertyFilters(locations);
     }
 
     if (SUV.boot.settings) {
@@ -160,16 +191,26 @@
     }
 
     if (SUV.boot.projects) {
-        show(SUV.boot.projects.projects, SUV.boot.projects.total);
+        var bootProjects = SUV.boot.projects.projects || [];
+        var bootLocations = [];
+        bootProjects.forEach(function (project) {
+            var location = String(project.location_name || '').trim();
+            if (location && bootLocations.indexOf(location) === -1) bootLocations.push(location);
+        });
+        show(bootProjects, SUV.boot.projects.total, bootLocations);
     } else {
         if (featured) featured.innerHTML = SUV.skeletons(3);
         fetch(SUV.api('projects/index.php?per_page=50'), { headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json(); })
             .then(function (res) {
-                var d = (res && res.success && res.data) || {};
-                show(d.projects || [], d.total_count || 0);
+                if (!res || !res.success || !res.data) throw new Error(res && res.message ? res.message : 'Project search could not be loaded.');
+                var d = res.data;
+                show(d.projects || [], d.total_count || 0, d.locations || []);
             })
-            .catch(function () { show([], 0); });
+            .catch(function () {
+                show([], 0, []);
+                if (propertySearchMessage) propertySearchMessage.textContent = 'Property filters are temporarily unavailable. Please try again later.';
+            });
     }
 
     if (searchInput) {

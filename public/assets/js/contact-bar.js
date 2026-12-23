@@ -36,6 +36,125 @@
     }
     function page(name) { return location.origin + basePath + name; }
 
+    function savedPosition() {
+        try {
+            var raw = localStorage.getItem('suvastu-contact-position');
+            if (!raw) return null;
+            var values = raw.split(',');
+            var x = Number(values[0]);
+            var y = Number(values[1]);
+            if (values.length !== 2 || !isFinite(x) || !isFinite(y)) {
+                console.warn('Ignoring an invalid saved contact bar position.');
+                return null;
+            }
+            return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+        } catch (error) {
+            console.warn('Could not read the saved contact bar position.', error);
+            return null;
+        }
+    }
+
+    function setPosition(bar, position) {
+        var maxLeft = Math.max(0, window.innerWidth - bar.offsetWidth);
+        var maxTop = Math.max(0, window.innerHeight - bar.offsetHeight);
+        bar.classList.add('is-positioned');
+        bar.style.left = (maxLeft * position.x) + 'px';
+        bar.style.top = (maxTop * position.y) + 'px';
+    }
+
+    function savePosition(bar, left, top) {
+        var maxLeft = Math.max(0, window.innerWidth - bar.offsetWidth);
+        var maxTop = Math.max(0, window.innerHeight - bar.offsetHeight);
+        try {
+            localStorage.setItem('suvastu-contact-position', (maxLeft ? left / maxLeft : 0) + ',' + (maxTop ? top / maxTop : 0));
+        } catch (error) {
+            console.warn('Could not save the contact bar position.', error);
+        }
+    }
+
+    function enableDrag(bar) {
+        var drag = null;
+        var suppressClickUntil = 0;
+
+        bar.addEventListener('pointerdown', function (event) {
+            if (!event.isPrimary || event.button !== 0) return;
+            var rect = bar.getBoundingClientRect();
+            drag = {
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startLeft: rect.left,
+                startTop: rect.top,
+                moved: false
+            };
+        });
+
+        window.addEventListener('pointermove', function (event) {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            var deltaX = event.clientX - drag.startX;
+            var deltaY = event.clientY - drag.startY;
+            if (!drag.moved && Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+            drag.moved = true;
+            bar.classList.add('is-positioned');
+            bar.classList.add('is-dragging');
+
+            var maxLeft = Math.max(0, window.innerWidth - bar.offsetWidth - 12);
+            var maxTop = Math.max(0, window.innerHeight - bar.offsetHeight - 12);
+            bar.style.left = Math.max(Math.min(12, maxLeft), Math.min(drag.startLeft + deltaX, maxLeft)) + 'px';
+            bar.style.top = Math.max(Math.min(12, maxTop), Math.min(drag.startTop + deltaY, maxTop)) + 'px';
+            bar.style.right = 'auto';
+            if (event.cancelable) event.preventDefault();
+        }, { passive: false });
+
+        function finishDrag(event) {
+            if (!drag || event.pointerId !== drag.pointerId) return;
+            if (drag.moved) {
+                var rect = bar.getBoundingClientRect();
+                var minLeft = Math.min(12, Math.max(0, window.innerWidth - rect.width - 12));
+                var maxLeft = Math.max(minLeft, window.innerWidth - rect.width - 12);
+                var minTop = Math.min(12, Math.max(0, window.innerHeight - rect.height - 12));
+                var maxTop = Math.max(minTop, window.innerHeight - rect.height - 12);
+                var edges = [
+                    { distance: rect.left - minLeft, left: minLeft, top: Math.max(minTop, Math.min(rect.top, maxTop)) },
+                    { distance: maxLeft - rect.left, left: maxLeft, top: Math.max(minTop, Math.min(rect.top, maxTop)) },
+                    { distance: rect.top - minTop, left: Math.max(minLeft, Math.min(rect.left, maxLeft)), top: minTop },
+                    { distance: maxTop - rect.top, left: Math.max(minLeft, Math.min(rect.left, maxLeft)), top: maxTop }
+                ];
+                edges.sort(function (a, b) { return a.distance - b.distance; });
+                bar.classList.remove('is-dragging');
+                bar.style.left = edges[0].left + 'px';
+                bar.style.top = edges[0].top + 'px';
+                savePosition(bar, edges[0].left, edges[0].top);
+                suppressClickUntil = Date.now() + 500;
+            }
+            drag = null;
+            bar.classList.remove('is-dragging');
+        }
+
+        window.addEventListener('pointerup', finishDrag);
+        window.addEventListener('pointercancel', finishDrag);
+        window.addEventListener('resize', function () {
+            if (!bar.classList.contains('is-positioned')) return;
+            var position = savedPosition();
+            if (position) setPosition(bar, position);
+            else {
+                var rect = bar.getBoundingClientRect();
+                var maxLeft = Math.max(0, window.innerWidth - rect.width);
+                var maxTop = Math.max(0, window.innerHeight - rect.height);
+                setPosition(bar, {
+                    x: maxLeft ? rect.left / maxLeft : 0,
+                    y: maxTop ? rect.top / maxTop : 0
+                });
+            }
+        });
+        bar.addEventListener('click', function (event) {
+            if (Date.now() > suppressClickUntil || !bar.contains(event.target)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            suppressClickUntil = 0;
+        }, true);
+    }
+
     var ready;
     if (SUV && SUV.ready) {
         ready = SUV.ready;
@@ -69,7 +188,12 @@
             bar.setAttribute('aria-label', 'Quick contact actions');
             document.body.appendChild(bar);
         }
+        bar.setAttribute('title', 'Drag in any direction; release to snap to the nearest edge');
+        bar.setAttribute('aria-label', 'Quick contact actions. Drag in any direction; releasing snaps to the nearest screen edge.');
         bar.innerHTML = html;
+        var position = savedPosition();
+        if (position) setPosition(bar, position);
+        enableDrag(bar);
     }
 
     ready.then(render);

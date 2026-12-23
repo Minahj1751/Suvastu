@@ -7,7 +7,9 @@ $statusLabel = ['ongoing' => 'Ongoing', 'upcoming' => 'Upcoming', 'completed' =>
 $typeLabel = ['residential' => 'Residential', 'commercial' => 'Commercial', 'residential_commercial' => 'Residential cum Commercial'][$p['category'] ?? ''] ?? ($p['category'] ?? '');
 $location = $p['location_name'] ?? '';
 $name = $p['name'] ?? '';
-$short = $p['short_description'] ?? '';
+$description = trim((string)($p['description_excerpt'] ?? ''));
+$unitSizes = trim((string)($p['unit_sizes'] ?? ''));
+$storeys = !empty($p['storeys']) ? (int)$p['storeys'] . ' storeys' : 'Not listed';
 ?>
 <article class="project-card-wrap reveal rise" style="--d:<?= $index % 3 * 0.1 ?>s">
     <a class="project-card" href="<?= e($href) ?>">
@@ -17,12 +19,26 @@ $short = $p['short_description'] ?? '';
             <?php else: ?>
                 <div class="no-image">No image</div>
             <?php endif; ?>
+            <p class="loc"><?= e($location) ?></p>
             <span class="status status-<?= e($p['status'] ?? 'none') ?>"><?= e($statusLabel) ?></span>
+            <div class="project-card-info" aria-label="Project information">
+                <div class="project-card-info-item">
+                    <span class="info-label">Category</span><span class="info-value"><?= e($typeLabel) ?></span>
+                </div>
+                <div class="project-card-info-item">
+                    <span class="info-label">Size</span><span class="info-value"><?= e($unitSizes !== '' ? $unitSizes : 'Not listed') ?></span>
+                </div>
+                <div class="project-card-info-item">
+                    <span class="info-label">Storeys</span><span class="info-value"><?= e($storeys) ?></span>
+                </div>
+            </div>
         </div>
         <div class="body">
-            <p class="loc"><?= str_pad((string)($index + 1), 2, '0', STR_PAD_LEFT) ?> — <?= e($location) ?></p>
             <h3>Suvastu <em><?= e($name) ?></em></h3>
-            <?php if ($short): ?><p class="desc"><?= e(mb_strimwidth($short, 0, 110, '…')) ?></p><?php endif; ?>
+            <?php if ($description): ?>
+                <p class="desc"><?= e($description) ?></p>
+                <span class="read-more">Read more</span>
+            <?php endif; ?>
             <div class="foot"><span class="ptype"><?= e($typeLabel) ?></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
     </a>
