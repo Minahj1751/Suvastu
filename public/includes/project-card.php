@@ -8,6 +8,16 @@ $typeLabel = ['residential' => 'Residential', 'commercial' => 'Commercial', 'res
 $location = $p['location_name'] ?? '';
 $name = $p['name'] ?? '';
 $description = trim((string)($p['description_excerpt'] ?? ''));
+$projectInfo = [];
+foreach ([
+    'Land Size' => $p['land_size'] ?? null,
+    'Apartment Size' => $p['apartment_size'] ?? null,
+    'Bed' => $p['bedrooms'] ?? null,
+    'Bath' => $p['bathrooms'] ?? null,
+    'Balconies' => $p['balconies'] ?? null,
+] as $label => $value) {
+    if ($value !== null && trim((string)$value) !== '') $projectInfo[$label] = $value;
+}
 ?>
 <article class="project-card-wrap reveal rise" style="--d:<?= $index % 3 * 0.1 ?>s">
     <a class="project-card" href="<?= e($href) ?>">
@@ -17,21 +27,28 @@ $description = trim((string)($p['description_excerpt'] ?? ''));
             <?php else: ?>
                 <div class="no-image">No image</div>
             <?php endif; ?>
-            <p class="loc"><?= e($location) ?></p>
             <span class="status status-<?= e($p['status'] ?? 'none') ?>"><?= e($statusLabel) ?></span>
+            <?php if ($projectInfo): ?>
             <div class="project-card-info" aria-label="Project information">
-                <div class="project-card-info-item">
-                    <span class="info-label">Category</span><span class="info-value"><?= e($typeLabel) ?></span>
-                </div>
+                <?php foreach ($projectInfo as $label => $value): ?>
+                    <div class="project-card-info-item<?= in_array($label, ['Bed', 'Bath'], true) ? ' project-card-info-item-compact' : '' ?>">
+                        <span class="info-label"><?= e($label) ?></span><span class="info-value"><?= e($value) ?></span>
+                    </div>
+                <?php endforeach; ?>
             </div>
+            <?php endif; ?>
         </div>
         <div class="body">
-            <h3>Suvastu <em><?= e($name) ?></em></h3>
+            <div class="project-card-heading">
+                <h3>Suvastu <em><?= e($name) ?></em></h3>
+                <span class="project-card-category"><?= e($typeLabel) ?></span>
+            </div>
+            <p class="loc"><?= e($location) ?></p>
             <?php if ($description): ?>
                 <p class="desc"><?= e($description) ?></p>
                 <span class="read-more">Read more</span>
             <?php endif; ?>
-            <div class="foot"><span class="ptype"><?= e($typeLabel) ?></span><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+            <div class="foot"><span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
         </div>
     </a>
 </article>

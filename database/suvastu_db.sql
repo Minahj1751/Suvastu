@@ -350,22 +350,39 @@ CREATE TABLE IF NOT EXISTS events (
     KEY idx_events_pub (is_published, event_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS blog_categories (
+    id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name        VARCHAR(120) NOT NULL,
+    slug        VARCHAR(140) NOT NULL,
+    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_blog_cat_slug (slug),
+    KEY idx_blog_cat_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS blog_posts (
     id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     title           VARCHAR(200) NOT NULL,
     slug            VARCHAR(220) NOT NULL,
+    category_id     INT UNSIGNED NULL,
     excerpt         VARCHAR(500) NULL,
     content         MEDIUMTEXT NULL,
     image_path      VARCHAR(255) NULL,
+    gallery         MEDIUMTEXT NULL,
     author          VARCHAR(120) NULL,
     meta_title      VARCHAR(190) NULL,
     meta_description VARCHAR(300) NULL,
     is_published    TINYINT(1) NOT NULL DEFAULT 0,
+    status          VARCHAR(20) NOT NULL DEFAULT 'draft',
+    is_featured     TINYINT(1) NOT NULL DEFAULT 0,
     published_at    DATETIME NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uq_blog_slug (slug),
-    KEY idx_blog_pub (is_published, published_at)
+    KEY idx_blog_pub (is_published, published_at),
+    KEY idx_blog_cat (category_id),
+    KEY idx_blog_status (status, published_at),
+    KEY idx_blog_feat (is_featured, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------- careers ----------

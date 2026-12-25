@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blogs — Suvastu Real Estate</title>
+<meta name="description" content="Explore ideas, perspectives and insights on real estate, architecture, lifestyle and modern living.">
+<meta name="theme-color" content="#1062ab">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon-48.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preload" href="assets/fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js');document.documentElement.classList.add('loading');try{if(localStorage.getItem('suvastu-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="blogs">
+<div class="preloader" id="preloader" aria-hidden="true">
+    <div class="pl-mark">
+        <span class="pl-glow" aria-hidden="true"></span>
+        <img class="preloader-logo" src="assets/img/suvastu_logo.webp" alt="" width="218" height="39">
+    </div>
+    <p class="pl-tag">Crafting spaces, building dreams</p>
+    <div class="pl-bar" aria-hidden="true"><i></i></div>
+</div>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="siteHeaderMount"></div>
+
+<main id="main">
+    <section class="page-intro">
+        <div class="wrap">
+            <p class="eyebrow"><span>( 03 )</span><span class="rule" aria-hidden="true"></span>Blogs</p>
+            <h1><span data-split>Insights</span> <span class="accent" data-split>&amp; stories.</span></h1>
+            <p class="lead reveal">Explore ideas, perspectives and insights on real estate, architecture, lifestyle and modern living.</p>
+        </div>
+    </section>
+
+    <section class="section featured-blogs" id="featuredSection" aria-label="Featured article" hidden>
+        <div class="wrap" id="featuredBlog">
+            <p class="empty-state">Loading…</p>
+        </div>
+    </section>
+
+    <section class="section flush-top" id="allBlogs" aria-label="All articles">
+        <div class="wrap">
+            <div class="filter-bar">
+                <div class="filter-pills" id="blogCats" role="group" aria-label="Filter by category">
+                    <p class="empty-state">Loading…</p>
+                </div>
+                <form class="search-form" id="blogSearchForm" role="search">
+                    <input type="search" id="blogSearch" placeholder="Search articles…" maxlength="120" aria-label="Search articles">
+                    <button type="submit" class="btn btn-ghost">Search</button>
+                </form>
+            </div>
+            <p class="lead result-note" id="blogResultNote" role="status"></p>
+
+            <div class="card-grid post-grid cols-3" id="blogsGrid">
+                <p class="empty-state">Loading articles…</p>
+            </div>
+            <div id="blogsPager"></div>
+        </div>
+    </section>
+</main>
+
+<div id="siteFooterMount"></div>
+<script src="assets/js/site-static.js"></script>
+<script src="assets/js/contact-bar.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/swipe-sliders.js"></script>
+<script src="assets/js/static/blogs.js"></script>
+<script src="assets/js/cursor.js"></script>
+<script src="assets/js/preloader.js"></script>
+<script src="assets/js/scrollbar.js"></script>
+</body>
+</html>

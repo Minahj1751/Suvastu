@@ -47,6 +47,7 @@ final class ProjectRepository
 
         $rows = Database::all(
             "SELECT p.id, p.name, p.slug, p.category, p.status, p.location_name,
+                    p.land_size, p.apartment_size, p.bedrooms, p.bathrooms, p.balconies,
                     p.short_description, LEFT(p.description, 500) AS description_excerpt,
                     p.cover_image, p.created_at
              FROM projects p WHERE $whereSql

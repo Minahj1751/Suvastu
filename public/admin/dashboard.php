@@ -25,11 +25,12 @@ include __DIR__ . '/../includes/admin-header.php';
     }
     Admin.api('admin/stats.php').then(function (res) {
         if (!res.ok) { box.innerHTML = '<div class="alert alert-error">' + Admin.esc(res.body.message || 'Could not load statistics.') + '</div>'; return; }
-        var p = res.body.data.projects || {}, q = res.body.data.queries || {}, l = res.body.data.leads || {};
+        var p = res.body.data.projects || {}, q = res.body.data.queries || {}, l = res.body.data.leads || {}, b = res.body.data.blogs || {};
         box.innerHTML =
             group('Leads', 'leads.php', [['New Leads', l.new_leads, true], ['Today', l.today, true], ['In Progress', l.in_progress], ['Converted', l.converted], ['Total Leads', l.total]]) +
             group('Landowner queries', 'queries.php', [['New Queries', q.new, true], ['Contacted', q.contacted], ['In Progress', q.in_progress], ['Closed', q.closed], ['Landowner Queries', q.total]]) +
-            group('Projects', 'projects.php', [['Projects', p.total], ['Published', p.published], ['Residential', p.residential], ['Commercial', p.commercial], ['Mixed-use', p.res_com]]);
+            group('Projects', 'projects.php', [['Projects', p.total], ['Published', p.published], ['Residential', p.residential], ['Commercial', p.commercial], ['Mixed-use', p.res_com]]) +
+            group('Blogs', 'blogs.php', [['Blogs', b.total], ['Published', b.published], ['Drafts', b.draft], ['Unpublished', b.unpublished]]);
     });
 })();
 </script>

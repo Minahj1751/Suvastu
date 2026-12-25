@@ -33,8 +33,11 @@ DirectoryIndex index.html index.php
     # --- Public pages: metadata, structured data and first content are added
     #     on the server by page.php (the .html files stay the page source).
     RewriteRule ^$ page.php?p=index [L,QSA]
-    RewriteRule ^(index|projects|project|studio|landmark|about|contact|land-owner)\.html$ page.php?p=$1 [L,QSA]
+    RewriteRule ^(index|projects|project|studio|landmark|about|contact|land-owner|blogs|blog)\.html$ page.php?p=$1 [L,QSA]
     RewriteRule ^project/([A-Za-z0-9-]+)/?$ page.php?p=project&slug=$1 [L,QSA]
+    # Blogs: clean addresses /blogs and /blogs/{slug}; /blogs.html 301s to /blogs in page.php
+    RewriteRule ^blogs/?$ page.php?p=blogs [L,QSA]
+    RewriteRule ^blogs/([A-Za-z0-9-]+)/?$ page.php?p=blog&slug=$1 [L,QSA]
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
     RewriteRule ^robots\.txt$ robots.php [L]
 

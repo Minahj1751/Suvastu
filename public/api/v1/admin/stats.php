@@ -10,8 +10,16 @@ $queryRows = QueryRepository::counts();
 $queries = ['total' => QueryRepository::total()];
 foreach ($queryRows as $r) $queries[$r['query_status']] = (int)$r['c'];
 
+$blogRows = Database::all('SELECT status, COUNT(*) c FROM blog_posts GROUP BY status');
+$blogs = ['total' => 0, 'published' => 0, 'draft' => 0, 'unpublished' => 0];
+foreach ($blogRows as $r) {
+    $blogs['total'] += (int)$r['c'];
+    if (isset($blogs[$r['status']])) $blogs[$r['status']] = (int)$r['c'];
+}
+
 json_ok([
     'projects' => $projects,
     'queries' => $queries,
     'leads' => LeadRepository::stats(),
+    'blogs' => $blogs,
 ]);

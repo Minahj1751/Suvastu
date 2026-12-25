@@ -25,5 +25,9 @@ try {
         $row(SeoService::projectUrl($p['slug']), 'weekly', '0.8', $p['updated_at'],
             $p['cover_image'] ? SeoService::absoluteImage($p['cover_image']) : null);
     }
+    foreach (Database::all("SELECT slug, updated_at, image_path FROM blog_posts WHERE status = 'published' ORDER BY id") as $b) {
+        $row(SeoService::blogUrl($b['slug']), 'weekly', '0.7', $b['updated_at'],
+            $b['image_path'] ? SeoService::absoluteImage($b['image_path']) : null);
+    }
 } catch (Throwable $e) { /* DB unavailable — still emit static urls */ }
 echo "</urlset>\n";

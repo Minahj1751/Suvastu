@@ -241,3 +241,26 @@ dialog.confirm .actions { justify-content: flex-end; margin-top: 24px; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Blog rich-text editor ---------- */
+.rte-toolbar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fafbfc; }
+.rte-toolbar button { min-width: 34px; height: 32px; padding: 0 9px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink); font: 500 .8125rem/1 var(--font-sans, inherit); cursor: pointer; }
+.rte-toolbar button:hover { background: #eef1f4; border-color: var(--line); }
+.rte-toolbar button:active { background: var(--primary-soft); }
+.rte-toolbar .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--line); }
+.rte-editor { min-height: 320px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; font-size: .9375rem; line-height: 1.75; outline: none; }
+.rte-editor:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.rte-editor:empty::before { content: attr(data-placeholder); color: var(--ink-soft); pointer-events: none; }
+.rte-editor h2 { font-size: 1.4rem; margin: 1em 0 .4em; }
+.rte-editor h3 { font-size: 1.15rem; margin: 1em 0 .3em; }
+.rte-editor p { margin: .7em 0; }
+.rte-editor blockquote { margin: 1em 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--primary); color: var(--ink-soft); }
+.rte-editor ul, .rte-editor ol { margin: .7em 0; padding-left: 1.5em; }
+.rte-editor img { max-width: 100%; height: auto; border-radius: 8px; }
+.rte-editor a { color: var(--primary); }
+
+.gallery-thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.gallery-thumb { position: relative; width: 96px; height: 96px; border: 1px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: linear-gradient(#e3e9ee, #f4f6f7); }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(20,28,36,.72); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
+.gallery-del:hover { background: var(--danger, #c0392b); }

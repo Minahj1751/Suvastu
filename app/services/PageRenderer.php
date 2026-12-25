@@ -17,9 +17,11 @@ final class PageRenderer
         $settings = [];
         try {
             $settings = SettingsRepository::all();
-            $html = $file === 'project'
-                ? self::project($html, $settings)
-                : self::page($html, $file, $settings);
+            $html = match ($file) {
+                'project' => self::project($html, $settings),
+                'blog'    => self::blog($html, $settings),
+                default   => self::page($html, $file, $settings),
+            };
         } catch (PDOException $e) {
             log_line('error', 'Page rendered without database content', ['page' => $file, 'error' => $e->getMessage()]);
         }
@@ -71,6 +73,28 @@ final class PageRenderer
             $html = str_replace('class="md-fallback"', 'class="md-fallback on"', $html);
         } elseif ($file === 'studio') {
             $boot['projects'] = self::listing([], 1, 4);
+        } elseif ($file === 'blogs') {
+            // One address per page: /blogs.html moves to /blogs
+            if (str_ends_with((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/blogs.html')) {
+                parse_str((string)($_SERVER['QUERY_STRING'] ?? ''), $qs);
+                unset($qs['p']); // internal rewrite param, not part of the public URL
+                $extra = http_build_query($qs);
+                header('Location: ' . url('blogs') . ($extra !== '' ? '?' . $extra : ''), true, 301);
+                exit;
+            }
+            try {
+                $featured = BlogRepository::featured();
+                $html = self::fill($html, 'featuredBlog', $featured ? self::featuredCard($featured) : '');
+                if ($featured) {
+                    // The section ships hidden so an empty state never shows; reveal it now.
+                    $html = str_replace(' aria-label="Featured article" hidden', ' aria-label="Featured article"', $html);
+                }
+                $first = BlogRepository::publicList([], 1, 9);
+                $html = self::fill($html, 'blogsGrid', self::blogCards($first['items']));
+                $html = self::fill($html, 'blogCats', self::blogCatPills(BlogRepository::publicCategories(), ''));
+            } catch (Throwable $e) {
+                log_line('error', 'Blogs rendered without database content', ['error' => $e->getMessage()]);
+            }
         }
 
         return self::apply($html, $meta, $settings, $boot);
@@ -122,6 +146,180 @@ final class PageRenderer
         $html = self::fill($html, 'projectDetail', $body);
 
         return self::apply($html, $meta, $settings, ['settings' => (object)SettingsRepository::publicSettings($settings), 'project' => $p]);
+    }
+
+    /** Blog detail: /blogs/{slug} → blog.html filled with the article + related posts. */
+    private static function blog(string $html, array $settings): string
+    {
+        $slug = trim((string)($_GET['slug'] ?? ''));
+        $post = $slug !== '' ? BlogRepository::findPublicBySlug($slug) : null;
+
+        if (!$post) {
+            http_response_code(404);
+            $html = self::fill($html, 'blogArticle', '<p class="empty-state">This article could not be found.</p>');
+            return self::apply($html, [
+                'title' => 'Article not found — ' . self::siteName($settings), 'description' => 'This article could not be found.',
+                'canonical' => SeoService::pageUrl('blogs'), 'noindex' => true,
+            ], $settings, ['settings' => (object)SettingsRepository::publicSettings($settings), 'blog' => false]);
+        }
+
+        $canonical = SeoService::blogUrl($post['slug']);
+        $meta = [
+            'title' => ($post['meta_title'] ?? '') ?: $post['title'] . ' — ' . self::siteName($settings),
+            'description' => ($post['meta_description'] ?? '') ?: mb_strimwidth(preg_replace('/\s+/', ' ', (string)$post['excerpt']), 0, 300, '…'),
+            'canonical' => $canonical,
+            'type' => 'article',
+            'schema' => [SeoService::blogSchema($post)],
+            'breadcrumbs' => [
+                ['Home', SeoService::pageUrl('home')], ['Blogs', SeoService::pageUrl('blogs')], [$post['title'], $canonical],
+            ],
+        ];
+        if (!empty($post['image_url'])) $meta['image'] = SeoService::absoluteImage($post['image_path']);
+
+        $html = self::fill($html, 'blogArticle', self::blogArticle($post));
+
+        return self::apply($html, $meta, $settings, [
+            'settings' => (object)SettingsRepository::publicSettings($settings),
+            'blog' => ['slug' => $post['slug'], 'title' => $post['title']],
+        ]);
+    }
+
+    /** Full article markup for one published post (server-rendered, SEO-safe). */
+    private static function blogArticle(array $p): string
+    {
+        $cat = '';
+        if (!empty($p['category_name'])) {
+            $cat = '<a class="blog-cat" href="' . e(url('blogs') . '?category=' . rawurlencode($p['category_slug'])) . '">'
+                . e($p['category_name']) . '</a>';
+        }
+        $img = '';
+        if (!empty($p['image_url'])) {
+            $img = '<figure class="blog-hero-img">'
+                . '<img src="' . e($p['image_large'] ?: $p['image_url']) . '"'
+                . ($p['image_srcset'] ? ' srcset="' . e($p['image_srcset']) . '" sizes="(min-width: 1200px) 1080px, 100vw"' : '')
+                . ' alt="' . e(trim($p['title'] . ($p['author'] ? ', ' . $p['author'] : ''))) . '"'
+                . ' width="1600" height="900" fetchpriority="high">'
+                . '</figure>';
+        }
+        $meta = '<p class="blog-meta">'
+            . ($p['date'] ? '<time datetime="' . e(date('c', strtotime($p['published_at'] ?? $p['created_at']))) . '">' . e($p['date']) . '</time>' : '')
+            . (!empty($p['author']) ? '<span class="sep" aria-hidden="true">·</span><span>' . e($p['author']) . '</span>' : '')
+            . '</p>';
+        $content = trim((string)($p['content'] ?? ''));
+        if ($content === '') {
+            $content = '<p>' . e($p['excerpt']) . '</p>';
+        }
+        $gallery = '';
+        if (!empty($p['gallery']) && is_array($p['gallery'])) {
+            $items = '';
+            foreach ($p['gallery'] as $g) {
+                $items .= '<a href="' . e($g['image_url']) . '" target="_blank" rel="noopener">'
+                    . '<img src="' . e($g['image_large'] ?: $g['image_url']) . '"'
+                    . ($g['image_srcset'] ? ' srcset="' . e($g['image_srcset']) . '" sizes="(min-width: 1080px) 340px, (min-width: 640px) 44vw, 90vw"' : '')
+                    . ' alt="' . e($p['title']) . '" loading="lazy" decoding="async" width="800" height="600"></a>';
+            }
+            $gallery = '<div class="blog-gallery">' . $items . '</div>';
+        }
+        $related = BlogRepository::related($p, 3);
+        $relatedHtml = '';
+        if ($related) {
+            $relatedHtml = '<section class="section-tight related-blogs" aria-labelledby="relatedTitle">'
+                . '<div class="wrap">'
+                . '<div class="section-head"><p class="eyebrow"><span>( More )</span><span class="rule" aria-hidden="true"></span>Keep reading</p>'
+                . '<h2 class="title-lg" id="relatedTitle">Related stories</h2></div>'
+                . '<div class="card-grid post-grid cols-3">' . self::blogCards($related) . '</div>'
+                . '</div></section>';
+        }
+        $back = '<p class="blog-back"><a class="back-link" href="' . e(url('blogs')) . '">← All articles</a></p>';
+
+        return '<div class="blog-article">'
+            . '<div class="wrap">'
+            . $back
+            . '<header class="blog-head reveal in">'
+            . $cat
+            . '<h1>' . e($p['title']) . '</h1>'
+            . $meta
+            . '</header>'
+            . $img
+            . '<div class="blog-content">' . $content . '</div>'
+            . $gallery
+            . '</div>'
+            . $relatedHtml
+            . '</div>';
+    }
+
+    /** One blog card. Keep markup in step with SITE.blogCard in site-static.js. */
+    private static function blogCard(array $b, int $i = 0): string
+    {
+        $img = !empty($b['image_url'])
+            ? '<img src="' . e($b['image_large'] ?: $b['image_url']) . '"'
+                . ($b['image_srcset'] ? ' srcset="' . e($b['image_srcset']) . '" sizes="(min-width: 1200px) 380px, (min-width: 640px) 44vw, 90vw"' : '')
+                . ' alt="' . e(trim(($b['title'] ?? '') . (!empty($b['category_name']) ? ', ' . $b['category_name'] : ''))) . '"'
+                . ' width="800" height="533" loading="lazy" decoding="async">'
+            : '<div class="no-image">No image</div>';
+        $cat = !empty($b['category_name'])
+            ? '<span class="blog-cat-tag">' . e($b['category_name']) . '</span>' : '';
+        $excerpt = trim((string)($b['excerpt'] ?? ''));
+        $date = $b['date'] ?? '';
+        return '<article class="blog-card-wrap reveal rise" style="--d:' . ($i % 3 * 0.1) . 's">'
+            . '<a class="post-card blog-card" href="' . e(url('blogs/' . rawurlencode($b['slug']))) . '">'
+            . '<div class="media">' . $img . $cat . '</div>'
+            . '<div class="body">'
+            . '<h3>' . e($b['title']) . '</h3>'
+            . ($excerpt ? '<p class="desc">' . e(mb_strimwidth($excerpt, 0, 160, '…')) . '</p>' : '')
+            . '<p class="blog-meta">' . ($date ? '<time>' . e($date) . '</time>' : '') . '</p>'
+            . '<span class="read-more">Read article</span>'
+            . '</div>'
+            . '</a></article>';
+    }
+
+    private static function blogCards(array $posts): string
+    {
+        if (!$posts) return '<p class="empty-state">No articles published yet. Check back soon.</p>';
+        $out = '';
+        foreach (array_values($posts) as $i => $b) $out .= self::blogCard($b, $i);
+        return $out;
+    }
+
+    /** Featured post: large editorial split layout. */
+    private static function featuredCard(array $b): string
+    {
+        $img = !empty($b['image_url'])
+            ? '<img src="' . e($b['image_large'] ?: $b['image_url']) . '"'
+                . ($b['image_srcset'] ? ' srcset="' . e($b['image_srcset']) . '" sizes="(min-width: 1200px) 640px, 100vw"' : '')
+                . ' alt="' . e(trim($b['title'] . (!empty($b['category_name']) ? ', ' . $b['category_name'] : ''))) . '"'
+                . ' width="1200" height="800" fetchpriority="high" decoding="async">'
+            : '<div class="no-image">No image</div>';
+        // The whole card is one <a>, so the category is a span — nested links are invalid HTML.
+        $cat = !empty($b['category_name'])
+            ? '<span class="blog-cat">' . e($b['category_name']) . '</span>' : '';
+        $excerpt = trim((string)($b['excerpt'] ?? ''));
+        return '<a class="featured-blog reveal in" href="' . e(url('blogs/' . rawurlencode($b['slug']))) . '">'
+            . '<div class="media">' . $img . '</div>'
+            . '<div class="body">'
+            . '<p class="eyebrow"><span>( Featured )</span><span class="rule" aria-hidden="true"></span>Latest story</p>'
+            . $cat
+            . '<h2>' . e($b['title']) . '</h2>'
+            . ($excerpt ? '<p class="desc">' . e(mb_strimwidth($excerpt, 0, 240, '…')) . '</p>' : '')
+            . '<p class="blog-meta">'
+            . (!empty($b['date']) ? '<time>' . e($b['date']) . '</time>' : '')
+            . (!empty($b['author']) ? '<span class="sep" aria-hidden="true">·</span><span>' . e($b['author']) . '</span>' : '')
+            . '</p>'
+            . '<span class="read-more">Read article</span>'
+            . '</div></a>';
+    }
+
+    /** Category filter pills; $active is the current category slug. */
+    private static function blogCatPills(array $cats, string $active): string
+    {
+        $out = '<a href="' . e(url('blogs')) . '"' . ($active === '' ? ' class="active" aria-current="true"' : '') . '>All</a>';
+        foreach ($cats as $c) {
+            $on = $active === $c['slug'];
+            $out .= '<a href="' . e(url('blogs') . '?category=' . rawurlencode($c['slug'])) . '" data-category="' . e($c['slug']) . '"'
+                . ($on ? ' class="active" aria-current="true"' : '') . '>'
+                . e($c['name']) . ' <sup>' . (int)$c['posts'] . '</sup></a>';
+        }
+        return $out;
     }
 
     /** Same shape as GET /api/v1/projects. */

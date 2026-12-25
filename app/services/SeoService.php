@@ -11,6 +11,7 @@ final class SeoService
         'about'     => ['about.html', 'About', 'monthly', '0.7'],
         'contact'   => ['contact.html', 'Contact', 'monthly', '0.7'],
         'landowner' => ['land-owner.html', 'Land Owner', 'monthly', '0.6'],
+        'blogs'     => ['blogs', 'Blogs', 'weekly', '0.8'],
     ];
 
     /** Canonical absolute URL of a public page. The homepage is the bare domain. */
@@ -22,6 +23,11 @@ final class SeoService
     public static function projectUrl(string $slug): string
     {
         return absolute_base() . '/project/' . rawurlencode($slug);
+    }
+
+    public static function blogUrl(string $slug): string
+    {
+        return absolute_base() . '/blogs/' . rawurlencode($slug);
     }
 
     /** True on staging copies (SEO_NOINDEX=true in .env): search engines are told to stay away. */
@@ -155,6 +161,28 @@ final class SeoService
         ];
         if (!empty($p['cover_image'])) $schema['image'] = self::absoluteImage($p['cover_image']);
         return $schema;
+    }
+
+    /** Structured data for one blog article. */
+    public static function blogSchema(array $p): array
+    {
+        $schema = [
+            '@type' => 'Article', '@id' => self::blogUrl($p['slug']) . '#article',
+            'headline' => $p['title'], 'url' => self::blogUrl($p['slug']),
+            'description' => $p['excerpt'] ?? '',
+            'datePublished' => !empty($p['published_at']) ? date('c', strtotime($p['published_at'])) : null,
+            'dateModified' => !empty($p['updated_at']) ? date('c', strtotime($p['updated_at'])) : null,
+            'author' => ['@type' => 'Person', 'name' => $p['author'] ?? 'Suvastu Real Estate'],
+            'publisher' => ['@id' => absolute_base() . '/#organization'],
+            'mainEntityOfPage' => ['@type' => 'WebPage', '@id' => self::blogUrl($p['slug'])],
+        ];
+        $images = [];
+        if (!empty($p['image_path'])) $images[] = self::absoluteImage($p['image_path']);
+        foreach ((array)($p['gallery'] ?? []) as $g) {
+            if (!empty($g['path'])) $images[] = self::absoluteImage($g['path']);
+        }
+        if ($images) $schema['image'] = count($images) === 1 ? $images[0] : $images;
+        return array_filter($schema, fn($v) => $v !== null);
     }
 
     public static function absoluteImage(string $path): string

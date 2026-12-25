@@ -88,9 +88,10 @@
     var NAV = [
         ['studio.html', 'Studio', '01', 'studio'],
         ['projects.html', 'Projects', '02', 'projects'],
-        ['landmark.html', 'Landmark', '03', 'landmark'],
-        ['contact.html', 'Contact', '04', 'contact'],
-        ['about.html', 'About', '05', 'about']
+        ['blogs', 'Blogs', '03', 'blogs'],
+        ['landmark.html', 'Landmark', '04', 'landmark'],
+        ['contact.html', 'Contact', '05', 'contact'],
+        ['about.html', 'About', '06', 'about']
     ];
 
     function navLinks(compact) {
@@ -98,7 +99,7 @@
         var html = '';
         NAV.forEach(function (item, n) {
             var href = SITE.page(item[0]);
-            var active = (page === item[3]) || (item[3] === 'projects' && page === 'project');
+            var active = (page === item[3]) || (item[3] === 'projects' && page === 'project') || (item[3] === 'blogs' && page === 'blog');
             if (compact) {
                 html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + ' style="--i:' + n + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
             } else {
@@ -115,8 +116,11 @@
 
     function headerHtml(s) {
         var name = s.site_name || DEFAULTS.site_name;
+        // Article pages have a light background (no dark hero), so the header
+        // starts in its solid state instead of floating transparent.
+        var solid = document.body && document.body.dataset.page === 'blog' ? ' data-start-solid' : '';
         return '' +
-        '<header class="site-header" id="siteHeader">' +
+        '<header class="site-header" id="siteHeader"' + solid + '>' +
             '<div class="header-inner">' +
                 '<a class="brand" href="' + esc(SITE.page('')) + '" aria-label="' + esc(name) + ' home">' +
                     '<img src="' + esc(logoUrl(s)) + '" alt="' + esc(name) + '" height="34">' +
@@ -137,7 +141,7 @@
         var name = s.site_name || DEFAULTS.site_name;
         var links = [
             ['about.html', 'About Us'], ['studio.html', 'Studio'], ['projects.html', 'Projects'],
-            ['landmark.html', 'Landmark'], ['contact.html', 'Contact'], ['land-owner.html', 'Land Owner']
+            ['blogs', 'Blogs'], ['landmark.html', 'Landmark'], ['contact.html', 'Contact'], ['land-owner.html', 'Land Owner']
         ];
         var lis = '';
         links.forEach(function (l) {
@@ -293,6 +297,9 @@
     SITE.projectUrl = function (p) {
         return p.slug ? SITE.page('project/' + encodeURIComponent(p.slug)) : SITE.page('project.html?id=' + encodeURIComponent(p.id));
     };
+    SITE.blogUrl = function (b) {
+        return SITE.page('blogs/' + encodeURIComponent(b.slug));
+    };
     /** src + srcset attributes: resized WebP when the API offers it, else the original. */
     SITE.imgAttrs = function (url, large, srcset, sizes) {
         return 'src="' + esc(large || url) + '"' + (srcset ? ' srcset="' + esc(srcset) + '" sizes="' + esc(sizes) + '"' : '');
@@ -307,23 +314,85 @@
             : '<div class="no-image">No image</div>';
         var status = SITE.statusLabel(p.status);
         var description = String(p.description_excerpt || '').trim();
+        var projectInfo = [
+            ['Land Size', p.land_size],
+            ['Apartment Size', p.apartment_size],
+            ['Bed', p.bedrooms],
+            ['Bath', p.bathrooms],
+            ['Balconies', p.balconies]
+        ].filter(function (item) { return item[1] != null && String(item[1]).trim() !== ''; })
+            .map(function (item) {
+                var compact = item[0] === 'Bed' || item[0] === 'Bath';
+                return '<div class="project-card-info-item' + (compact ? ' project-card-info-item-compact' : '') + '"><span class="info-label">' + esc(item[0]) + '</span><span class="info-value">' + esc(item[1]) + '</span></div>';
+            }).join('');
         return '' +
             '<article class="project-card-wrap reveal rise" style="--d:' + (index % 3 * 0.1) + 's">' +
                 '<a class="project-card" href="' + esc(SITE.projectUrl(p)) + '">' +
                     '<div class="media">' + img +
-                        '<p class="loc">' + esc(p.location_name || '') + '</p>' +
                         '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status) + '</span>' +
-                        '<div class="project-card-info" aria-label="Project information">' +
-                            '<div class="project-card-info-item"><span class="info-label">Category</span><span class="info-value">' + esc(SITE.categoryLabel(p.category)) + '</span></div>' +
-                        '</div>' +
+                        (projectInfo ? '<div class="project-card-info" aria-label="Project information">' + projectInfo + '</div>' : '') +
                     '</div>' +
                     '<div class="body">' +
-                        '<h3>Suvastu <em>' + esc(p.name || '') + '</em></h3>' +
+                        '<div class="project-card-heading"><h3>Suvastu <em>' + esc(p.name || '') + '</em></h3><span class="project-card-category">' + esc(SITE.categoryLabel(p.category)) + '</span></div>' +
+                        '<p class="loc">' + esc(p.location_name || '') + '</p>' +
                         (description ? '<p class="desc">' + esc(description) + '</p><span class="read-more">Read more</span>' : '') +
-                        '<div class="foot"><span class="ptype">' + esc(SITE.categoryLabel(p.category)) + '</span><span class="go">' + ARROW + '</span></div>' +
+                        '<div class="foot"><span class="go">' + ARROW + '</span></div>' +
                     '</div>' +
                 '</a>' +
             '</article>';
+    };
+
+    /* Keep in step with PageRenderer::blogCard (the server-rendered twin). */
+    SITE.blogCard = function (b, index) {
+        index = index || 0;
+        var img = b.image_url
+            ? '<img src="' + esc(b.image_large || b.image_url) + '"' +
+                (b.image_srcset ? ' srcset="' + esc(b.image_srcset) + '" sizes="(min-width: 1200px) 380px, (min-width: 640px) 44vw, 90vw"' : '') +
+                ' alt="' + esc((b.title || '') + (b.category_name ? ', ' + b.category_name : '')) + '"' +
+                ' width="800" height="533" loading="lazy" decoding="async">'
+            : '<div class="no-image">No image</div>';
+        var cat = b.category_name ? '<span class="blog-cat-tag">' + esc(b.category_name) + '</span>' : '';
+        var excerpt = String(b.excerpt || '').trim();
+        return '' +
+            '<article class="blog-card-wrap reveal rise" style="--d:' + (index % 3 * 0.1) + 's">' +
+                '<a class="post-card blog-card" href="' + esc(SITE.blogUrl(b)) + '">' +
+                    '<div class="media">' + img + cat + '</div>' +
+                    '<div class="body">' +
+                        '<h3>' + esc(b.title || '') + '</h3>' +
+                        (excerpt ? '<p class="desc">' + esc(excerpt.length > 160 ? excerpt.slice(0, 157).trimEnd() + '…' : excerpt) + '</p>' : '') +
+                        '<p class="blog-meta">' + (b.date ? '<time>' + esc(b.date) + '</time>' : '') + '</p>' +
+                        '<span class="read-more">Read article</span>' +
+                    '</div>' +
+                '</a>' +
+            '</article>';
+    };
+
+    /* Keep in step with PageRenderer::featuredCard. */
+    SITE.blogFeatured = function (b) {
+        var img = b.image_url
+            ? '<img src="' + esc(b.image_large || b.image_url) + '"' +
+                (b.image_srcset ? ' srcset="' + esc(b.image_srcset) + '" sizes="(min-width: 1200px) 640px, 100vw"' : '') +
+                ' alt="' + esc((b.title || '') + (b.category_name ? ', ' + b.category_name : '')) + '"' +
+                ' width="1200" height="800" fetchpriority="high" decoding="async">'
+            : '<div class="no-image">No image</div>';
+        // The whole card is one <a>, so the category is a span — nested links are invalid HTML.
+        var cat = b.category_name
+            ? '<span class="blog-cat">' + esc(b.category_name) + '</span>'
+            : '';
+        var excerpt = String(b.excerpt || '').trim();
+        return '<a class="featured-blog reveal in" href="' + esc(SITE.blogUrl(b)) + '">' +
+            '<div class="media">' + img + '</div>' +
+            '<div class="body">' +
+                '<p class="eyebrow"><span>( Featured )</span><span class="rule" aria-hidden="true"></span>Latest story</p>' +
+                cat +
+                '<h2>' + esc(b.title || '') + '</h2>' +
+                (excerpt ? '<p class="desc">' + esc(excerpt.length > 240 ? excerpt.slice(0, 237).trimEnd() + '…' : excerpt) + '</p>' : '') +
+                '<p class="blog-meta">' +
+                    (b.date ? '<time>' + esc(b.date) + '</time>' : '') +
+                    (b.author ? '<span class="sep" aria-hidden="true">·</span><span>' + esc(b.author) + '</span>' : '') +
+                '</p>' +
+                '<span class="read-more">Read article</span>' +
+            '</div></a>';
     };
 
     SITE.skeletons = function (n) { return new Array(n + 1).join('<div class="card-skeleton" aria-hidden="true"></div>'); };
