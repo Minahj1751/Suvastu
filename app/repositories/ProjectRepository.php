@@ -48,7 +48,7 @@ final class ProjectRepository
         $rows = Database::all(
             "SELECT p.id, p.name, p.slug, p.category, p.status, p.location_name,
                     p.short_description, LEFT(p.description, 500) AS description_excerpt,
-                    p.cover_image, p.unit_sizes, p.storeys, p.created_at
+                    p.cover_image, p.created_at
              FROM projects p WHERE $whereSql
              ORDER BY p.created_at DESC, p.id DESC
              LIMIT ? OFFSET ?",
@@ -80,6 +80,16 @@ final class ProjectRepository
         if (!empty($p['brochure_path'])) {
             $p['brochure_url'] = url('api/v1/file.php?path=' . rawurlencode($p['brochure_path']));
         }
+        $floorPlans = self::floorPlanImages((int)$p['id']);
+        if (!empty($p['floor_plan_image']) && !in_array($p['floor_plan_image'], array_column($floorPlans, 'image_path'), true)) {
+            array_unshift($floorPlans, ['id' => null, 'image_path' => $p['floor_plan_image'], 'sort_order' => 0]);
+        }
+        $p['floor_plan_images'] = array_map(static function (array $image): array {
+            $image['image_url'] = url('api/v1/file.php?path=' . rawurlencode($image['image_path']));
+            return $image;
+        }, $floorPlans);
+        $p['floor_plan_url'] = $p['floor_plan_images'][0]['image_url'] ?? null;
+        $p['google_map_embed_url'] = ProjectInput::googleMapEmbedUrl($p['google_map_embed_url'] ?? null);
         $p['units'] = self::units((int)$p['id']);
         $next = self::nextPublished((int)$p['id']);
         $p['next'] = $next && (int)$next['id'] !== (int)$p['id'] ? $next : null;
@@ -158,7 +168,13 @@ final class ProjectRepository
     public static function findAny(int $id): ?array
     {
         $p = Database::one('SELECT * FROM projects WHERE id = ?', [$id]);
-        if ($p) $p['images'] = self::images($id);
+        if ($p) {
+            $p['images'] = self::images($id);
+            $p['floor_plan_images'] = self::floorPlanImages($id);
+            if (!empty($p['floor_plan_image']) && !in_array($p['floor_plan_image'], array_column($p['floor_plan_images'], 'image_path'), true)) {
+                array_unshift($p['floor_plan_images'], ['id' => null, 'image_path' => $p['floor_plan_image'], 'sort_order' => 0]);
+            }
+        }
         return $p;
     }
 
@@ -167,12 +183,18 @@ final class ProjectRepository
         return (int)Database::insert(
             'INSERT INTO projects (name, slug, category, status, location_name, short_description,
                 description, cover_image, brochure_path, is_published, tagline, unit_sizes,
-                storeys, meta_title, meta_description, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                storeys, meta_title, meta_description, building_type, facing, land_size,
+                apartment_size, bedrooms, bathrooms, balconies, available_floors,
+                expected_handover, floor_plan_image, google_map_embed_url, created_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
              $d['short_description'], $d['description'], $d['cover_image'],
              $d['brochure_path'] ?? null, $d['is_published'], $d['tagline'] ?? null, $d['unit_sizes'] ?? null,
-             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null, $adminId]
+             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null,
+             $d['building_type'] ?? null, $d['facing'] ?? null, $d['land_size'] ?? null,
+             $d['apartment_size'] ?? null, $d['bedrooms'] ?? null, $d['bathrooms'] ?? null,
+             $d['balconies'] ?? null, $d['available_floors'] ?? null, $d['expected_handover'] ?? null,
+             $d['floor_plan_image'] ?? null, $d['google_map_embed_url'] ?? null, $adminId]
         );
     }
 
@@ -181,17 +203,24 @@ final class ProjectRepository
         Database::run(
             'UPDATE projects SET name=?, slug=?, category=?, status=?, location_name=?,
                 short_description=?, description=?, cover_image=?, brochure_path=?, is_published=?,
-                tagline=?, unit_sizes=?, storeys=?, meta_title=?, meta_description=? WHERE id=?',
+                tagline=?, unit_sizes=?, storeys=?, meta_title=?, meta_description=?,
+                building_type=?, facing=?, land_size=?, apartment_size=?, bedrooms=?, bathrooms=?,
+                balconies=?, available_floors=?, expected_handover=?, floor_plan_image=?,
+                google_map_embed_url=? WHERE id=?',
             [$d['name'], $d['slug'], $d['category'], $d['status'], $d['location_name'],
              $d['short_description'], $d['description'], $d['cover_image'],
              $d['brochure_path'] ?? null, $d['is_published'], $d['tagline'] ?? null, $d['unit_sizes'] ?? null,
-             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null, $id]
+             $d['storeys'] ?? null, $d['meta_title'] ?? null, $d['meta_description'] ?? null,
+             $d['building_type'] ?? null, $d['facing'] ?? null, $d['land_size'] ?? null,
+             $d['apartment_size'] ?? null, $d['bedrooms'] ?? null, $d['bathrooms'] ?? null,
+             $d['balconies'] ?? null, $d['available_floors'] ?? null, $d['expected_handover'] ?? null,
+             $d['floor_plan_image'] ?? null, $d['google_map_embed_url'] ?? null, $id]
         );
     }
 
     public static function delete(int $id): void
     {
-        // project_images cascade via FK
+        // Project media rows cascade via their foreign keys.
         Database::run('DELETE FROM projects WHERE id = ?', [$id]);
     }
 
@@ -228,6 +257,33 @@ final class ProjectRepository
         if (!$img) return null;
         Database::run('DELETE FROM project_images WHERE id = ?', [$imageId]);
         return $img['image_path'];
+    }
+
+    public static function floorPlanImages(int $projectId): array
+    {
+        return Database::all(
+            'SELECT id, image_path, sort_order FROM project_floor_plan_images WHERE project_id = ? ORDER BY sort_order, id',
+            [$projectId]
+        );
+    }
+
+    public static function addFloorPlanImage(int $projectId, string $path, int $order): int
+    {
+        return (int)Database::insert(
+            'INSERT INTO project_floor_plan_images (project_id, image_path, sort_order) VALUES (?, ?, ?)',
+            [$projectId, $path, $order]
+        );
+    }
+
+    public static function deleteFloorPlanImage(int $imageId, int $projectId): ?string
+    {
+        $image = Database::one(
+            'SELECT image_path FROM project_floor_plan_images WHERE id = ? AND project_id = ?',
+            [$imageId, $projectId]
+        );
+        if (!$image) return null;
+        Database::run('DELETE FROM project_floor_plan_images WHERE id = ? AND project_id = ?', [$imageId, $projectId]);
+        return $image['image_path'];
     }
 
     public static function coverUrl(?string $path): ?string

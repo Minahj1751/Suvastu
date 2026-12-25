@@ -39,8 +39,8 @@
     function render(p) {
         var esc = SUV.esc;
         var catLabel = SUV.categoryLabel(p.category);
-        var statusLabel = SUV.statusLabel(p.status);
-        var statusCap = statusLabel ? statusLabel.charAt(0).toUpperCase() + statusLabel.slice(1) : '';
+        var fullProjectName = String(p.name || '').trim();
+        if (fullProjectName && !/^suvastu(?:\s|$)/i.test(fullProjectName)) fullProjectName = 'Suvastu ' + fullProjectName;
         var hero = p.cover_image_url || SUV.asset('img/skyline-avenue.webp');
         var desc = p.description || p.short_description || '';
         var tagline = p.tagline || '';
@@ -53,15 +53,29 @@
         if (meta && !SUV.boot.project) meta.setAttribute('content', p.meta_description || desc || ('Suvastu ' + (p.name || '') + ' — ' + (p.location_name || 'Dhaka')));
 
         var facts = [
-            ['Location', (p.location_name || '') + ', Dhaka'],
+            ['Project Name', fullProjectName],
             ['Category', catLabel],
-            ['Status', statusCap],
-            ['Unit sizes', p.unit_sizes || 'On request']
-        ];
-        if (p.storeys) facts.push(['Storeys', String(p.storeys)]);
+            ['Location', p.location_name],
+            ['Building Type', p.building_type],
+            ['Facing', p.facing],
+            ['Land Size', p.land_size],
+            ['Apartment Size', p.apartment_size],
+            ['Bedrooms', p.bedrooms],
+            ['Bathrooms', p.bathrooms],
+            ['Balconies', p.balconies],
+            ['Available Floors', p.available_floors],
+            ['Expected Handover', p.expected_handover]
+        ].filter(function (f) { return f[1] != null && String(f[1]).trim() !== ''; });
 
         var alt = 'Suvastu ' + (p.name || '') + (p.location_name ? ', ' + p.location_name : '') + ' — architectural rendering';
         var file = function (path) { return SUV.api('file.php?path=' + encodeURIComponent(path)); };
+        var floorPlanImages = Array.isArray(p.floor_plan_images) ? p.floor_plan_images.map(function (image) {
+            return image && (image.image_url || (image.image_path ? file(image.image_path) : ''));
+        }).filter(Boolean) : [];
+        if (!floorPlanImages.length && (p.floor_plan_url || p.floor_plan_image)) {
+            floorPlanImages.push(p.floor_plan_url || file(p.floor_plan_image));
+        }
+        var mapUrl = isTrustedMapEmbedUrl(p.google_map_embed_url) ? p.google_map_embed_url : '';
 
         var html = '<header class="project-hero"><div class="wrap">' +
             '<a class="back-link" href="' + esc(SUV.page('projects.html')) + '">&larr; All projects</a>' +
@@ -97,20 +111,44 @@
             '</div>';
         }).join('') + '</div></div>' + thumbnailHtml + '</div>';
 
-        function factValue(label, value) {
-            if (label === 'Status' && p.status) return '<span class="status-pill ' + esc(p.status) + '">' + esc(value) + '</span>';
-            return esc(value);
-        }
-
         html += '<section class="section"><div class="wrap project-overview"><div>' +
             (tagline ? '<p class="project-tagline reveal">' + esc(tagline) + '</p>' : '') +
             (desc ? '<p class="project-summary reveal d1">' + esc(desc).replace(/\n/g, '<br>') + '</p>' : '') +
             '<div class="project-cta reveal d2">' +
                 '<a class="btn" href="' + esc(SUV.page('contact.html?project=' + encodeURIComponent(p.slug || p.id || ''))) + '"><span>Enquire about ' + esc(p.name || 'this project') + '</span> <span aria-hidden="true">&rarr;</span></a>' +
             '</div></div>' +
-            '<div class="project-facts reveal d1"><h2 class="eyebrow">Key facts</h2><dl>' +
-            facts.map(function (f) { return '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + factValue(f[0], f[1]) + '</dd></div>'; }).join('') +
+            '<div class="project-facts reveal d1"><h2 class="eyebrow">Project Highlights</h2><dl>' +
+            facts.map(function (f) { return '<div class="fact"><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>'; }).join('') +
             '</dl></div></div></section>';
+
+        if (floorPlanImages.length) {
+            html += '<section class="section flush-top floor-plan-section"><div class="wrap">' +
+                '<h2 class="title-lg">Floor Plan</h2>' +
+                '<div class="floor-plan-carousel">' +
+                    '<button class="floor-plan-open" type="button" aria-label="Enlarge floor plan image">' +
+                        '<img class="floor-plan-image" src="' + esc(floorPlanImages[0]) + '" alt="Floor plan 1 for ' + esc(p.name || 'this project') + '" loading="eager" decoding="async">' +
+                        '<span>Click to enlarge</span></button>' +
+                    '<button class="floor-plan-nav floor-plan-prev" type="button" aria-label="Previous floor plan">&#8249;</button>' +
+                    '<button class="floor-plan-nav floor-plan-next" type="button" aria-label="Next floor plan">&#8250;</button>' +
+                    '<span class="floor-plan-count"></span>' +
+                '</div>' +
+                '<dialog class="floor-plan-lightbox" aria-label="Floor plan image preview">' +
+                    '<button class="floor-plan-close" type="button" aria-label="Close floor plan preview">&times;</button>' +
+                    '<button class="floor-plan-nav floor-plan-prev" type="button" aria-label="Previous floor plan">&#8249;</button>' +
+                    '<img class="floor-plan-lightbox-image" alt="Floor plan for ' + esc(p.name || 'this project') + '">' +
+                    '<button class="floor-plan-nav floor-plan-next" type="button" aria-label="Next floor plan">&#8250;</button>' +
+                    '<span class="floor-plan-count"></span>' +
+                '</dialog></div></section>';
+        }
+
+        if (p.location_name) {
+            html += '<section class="section flush-top project-location"><div class="wrap">' +
+                '<h2 class="title-lg">Project Location</h2>' +
+                '<p class="project-location-address">' + esc(p.location_name) + '</p>' +
+                (mapUrl ? '<div class="project-map"><iframe src="' + esc(mapUrl) + '" title="Google Map for ' + esc(p.location_name) +
+                    '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" allowfullscreen></iframe></div>' : '') +
+            '</div></section>';
+        }
 
         if (units.length) {
             var COLS = ['Unit', 'Floor', 'Type', 'Size', 'Beds', 'Baths', 'Status', 'Price'];
@@ -140,11 +178,139 @@
         }
 
         root.innerHTML = html;
+        var floorPlanSection = root.querySelector('.floor-plan-section');
+        if (floorPlanSection) {
+            var floorPlanCarousel = floorPlanSection.querySelector('.floor-plan-carousel');
+            var floorPlanMainImage = floorPlanSection.querySelector('.floor-plan-image');
+            var floorPlanLightbox = floorPlanSection.querySelector('.floor-plan-lightbox');
+            var floorPlanLightboxImage = floorPlanSection.querySelector('.floor-plan-lightbox-image');
+            var floorPlanCounts = floorPlanSection.querySelectorAll('.floor-plan-count');
+            var floorPlanIndexes = floorPlanImages.map(function (_image, index) { return index; });
+            var floorPlanIndex = 0;
+            var floorPlanTimer = null;
+            var floorPlanPointerOver = false;
+            var floorPlanFocused = false;
+            var floorPlanReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var floorPlanNavButtons = floorPlanSection.querySelectorAll('.floor-plan-prev, .floor-plan-next');
+            var stopFloorPlanAuto = function () {
+                if (floorPlanTimer) window.clearInterval(floorPlanTimer);
+                floorPlanTimer = null;
+            };
+            var updateFloorPlanControls = function () {
+                var indexes = floorPlanIndexes;
+                var position = indexes.indexOf(floorPlanIndex);
+                if (position < 0 && indexes.length) {
+                    floorPlanIndex = indexes[0];
+                    position = 0;
+                }
+                floorPlanSection.hidden = indexes.length === 0;
+                Array.prototype.forEach.call(floorPlanNavButtons, function (button) { button.hidden = indexes.length < 2; });
+                Array.prototype.forEach.call(floorPlanCounts, function (count) {
+                    count.textContent = indexes.length > 1 ? (position + 1) + ' / ' + indexes.length : '';
+                });
+            };
+            var showFloorPlan = function (index) {
+                var indexes = floorPlanIndexes;
+                if (!indexes.length) return;
+                floorPlanIndex = indexes.indexOf(index) >= 0 ? index : indexes[0];
+                floorPlanMainImage.src = floorPlanImages[floorPlanIndex];
+                floorPlanMainImage.alt = 'Floor plan ' + (floorPlanIndex + 1) + ' for ' + (p.name || 'this project');
+                if (floorPlanLightbox.open) {
+                    floorPlanLightboxImage.src = floorPlanImages[floorPlanIndex];
+                    floorPlanLightboxImage.alt = 'Floor plan ' + (floorPlanIndex + 1) + ' for ' + (p.name || 'this project');
+                }
+                updateFloorPlanControls();
+            };
+            var moveFloorPlan = function (direction) {
+                var indexes = floorPlanIndexes;
+                if (indexes.length < 2) return;
+                var position = indexes.indexOf(floorPlanIndex);
+                if (position < 0) position = 0;
+                showFloorPlan(indexes[(position + direction + indexes.length) % indexes.length]);
+                startFloorPlanAuto();
+            };
+            var startFloorPlanAuto = function () {
+                stopFloorPlanAuto();
+                if (floorPlanIndexes.length > 1 && !floorPlanPointerOver && !floorPlanFocused
+                    && !floorPlanLightbox.open && !document.hidden && !floorPlanReducedMotion) {
+                    floorPlanTimer = window.setInterval(function () { moveFloorPlan(1); }, 5000);
+                }
+            };
+            var handleFloorPlanError = function () {
+                if (!floorPlanMainImage.complete || floorPlanMainImage.naturalWidth) return;
+                floorPlanIndexes = floorPlanIndexes.filter(function (index) { return index !== floorPlanIndex; });
+                if (floorPlanIndexes.length) {
+                    showFloorPlan(floorPlanIndexes[0]);
+                    startFloorPlanAuto();
+                } else {
+                    stopFloorPlanAuto();
+                    floorPlanSection.hidden = true;
+                    if (floorPlanLightbox.open) floorPlanLightbox.close();
+                }
+            };
+            floorPlanMainImage.addEventListener('error', handleFloorPlanError);
+            if (floorPlanMainImage.complete && !floorPlanMainImage.naturalWidth) handleFloorPlanError();
+            floorPlanSection.querySelector('.floor-plan-open').addEventListener('click', function () {
+                stopFloorPlanAuto();
+                floorPlanLightboxImage.src = floorPlanImages[floorPlanIndex];
+                floorPlanLightboxImage.alt = 'Floor plan ' + (floorPlanIndex + 1) + ' for ' + (p.name || 'this project');
+                floorPlanLightbox.showModal();
+            });
+            floorPlanSection.querySelectorAll('.floor-plan-prev').forEach(function (button) {
+                button.addEventListener('click', function () { moveFloorPlan(-1); });
+            });
+            floorPlanSection.querySelectorAll('.floor-plan-next').forEach(function (button) {
+                button.addEventListener('click', function () { moveFloorPlan(1); });
+            });
+            floorPlanCarousel.addEventListener('pointerenter', function () {
+                floorPlanPointerOver = true;
+                stopFloorPlanAuto();
+            });
+            floorPlanCarousel.addEventListener('pointerleave', function () {
+                floorPlanPointerOver = false;
+                startFloorPlanAuto();
+            });
+            floorPlanLightbox.addEventListener('pointerenter', function () {
+                floorPlanPointerOver = true;
+                stopFloorPlanAuto();
+            });
+            floorPlanLightbox.addEventListener('pointerleave', function () {
+                floorPlanPointerOver = false;
+                startFloorPlanAuto();
+            });
+            floorPlanCarousel.addEventListener('focusin', function () {
+                floorPlanFocused = true;
+                stopFloorPlanAuto();
+            });
+            floorPlanCarousel.addEventListener('focusout', function (event) {
+                if (!floorPlanCarousel.contains(event.relatedTarget)) {
+                    floorPlanFocused = false;
+                    startFloorPlanAuto();
+                }
+            });
+            floorPlanSection.querySelector('.floor-plan-close').addEventListener('click', function () { floorPlanLightbox.close(); });
+            floorPlanLightbox.addEventListener('click', function (event) { if (event.target === floorPlanLightbox) floorPlanLightbox.close(); });
+            floorPlanLightbox.addEventListener('close', startFloorPlanAuto);
+            document.addEventListener('visibilitychange', startFloorPlanAuto);
+            updateFloorPlanControls();
+            startFloorPlanAuto();
+        }
         if (window.SuvastuSplitWords) window.SuvastuSplitWords(root);
         if (window.SuvastuReveal) window.SuvastuReveal(root);
         if (window.SuvastuSliders) window.SuvastuSliders();
 
         if (brochureUrl) loadFlipbook();
+    }
+
+    function isTrustedMapEmbedUrl(value) {
+        if (typeof value !== 'string' || !value) return false;
+        try {
+            var u = new URL(value);
+            if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash) return false;
+            if ((u.hostname === 'www.google.com' || u.hostname === 'google.com')
+                && u.search && /^\/maps\/embed(?:\/v1\/(?:place|view|directions|search|streetview))?\/?$/.test(u.pathname)) return true;
+            return u.hostname === 'maps.google.com' && u.pathname === '/maps' && u.searchParams.get('output') === 'embed';
+        } catch (e) { return false; }
     }
 
     // The brochure viewer pulls in pdf.js and a multi-megabyte PDF, so it waits

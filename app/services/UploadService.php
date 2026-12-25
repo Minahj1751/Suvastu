@@ -41,7 +41,15 @@ final class UploadService
             return ['ok' => false, 'error' => 'Image dimensions exceed the allowed maximum.'];
         }
 
-        $dir = SUVASTU_STORAGE . '/uploads/' . preg_replace('/[^a-z0-9_\-]/i', '', $subdir);
+        $subdir = trim(str_replace('\\', '/', $subdir), '/');
+        $segments = array_map(static function (string $segment): string {
+            return preg_replace('/[^a-z0-9_\-]/i', '', $segment);
+        }, explode('/', $subdir));
+        if (in_array('', $segments, true)) {
+            return ['ok' => false, 'error' => 'Invalid upload directory.'];
+        }
+        $subdir = implode('/', $segments);
+        $dir = SUVASTU_STORAGE . '/uploads/' . implode(DIRECTORY_SEPARATOR, $segments);
         if (!is_dir($dir)) @mkdir($dir, 0750, true);
         // Deny web access + PHP execution in uploads dir
         $ht = $dir . '/.htaccess';
@@ -56,6 +64,51 @@ final class UploadService
         }
         @chmod($dest, 0640);
         return ['ok' => true, 'path' => $subdir . '/' . $name];
+    }
+
+    /** Store a project-specific floor plan, allowing only matching JPG/JPEG, PNG or WebP uploads. */
+    public static function storeFloorPlanImage(array $file, int $projectId): array
+    {
+        if ($projectId <= 0) return ['ok' => false, 'error' => 'A valid project is required.'];
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
+        }
+
+        $extension = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
+        $extensionMimes = [
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
+            'webp' => ['image/webp'],
+        ];
+        if (!isset($extensionMimes[$extension]) || !is_file($file['tmp_name'] ?? '')) {
+            return ['ok' => false, 'error' => 'Choose a JPG, PNG or WebP floor plan image.'];
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        if (!in_array($finfo->file($file['tmp_name']), $extensionMimes[$extension], true)) {
+            return ['ok' => false, 'error' => 'The floor plan file extension does not match its image type.'];
+        }
+
+        return self::storeImage($file, 'floor-plans/project-' . $projectId);
+    }
+
+    /** Convert PHP's multipart file-array shape into individual upload records. */
+    public static function uploadedFiles(array $files): array
+    {
+        if (!isset($files['name'])) return [];
+        if (!is_array($files['name'])) return [$files];
+
+        $uploads = [];
+        foreach (array_keys($files['name']) as $index) {
+            $uploads[] = [
+                'name' => $files['name'][$index] ?? '',
+                'type' => $files['type'][$index] ?? '',
+                'tmp_name' => $files['tmp_name'][$index] ?? '',
+                'error' => $files['error'][$index] ?? UPLOAD_ERR_NO_FILE,
+                'size' => $files['size'][$index] ?? 0,
+            ];
+        }
+        return $uploads;
     }
 
     /**

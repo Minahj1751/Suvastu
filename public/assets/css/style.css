@@ -155,6 +155,8 @@ legend + * { clear: both; }
 .form-status.ok { color: var(--success); } .form-status.err { color: var(--danger); }
 .preview-img { width: 132px; height: 132px; margin-top: 10px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--radius-s); background: linear-gradient(#e3e9ee, #f4f6f7); }
 .preview-img.dark { width: auto; height: 76px; padding: 18px 22px; background: var(--ink); }
+.map-preview { margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg); aspect-ratio: 16 / 9; }
+.map-preview iframe { display: block; width: 100%; height: 100%; border: 0; }
 .serp { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fafbfc; margin-bottom: 18px; overflow-wrap: anywhere; }
 .serp .u { font-size: .875rem; color: var(--ink-soft); } .serp .t { margin: 2px 0; font-size: 1.1875rem; line-height: 1.35; color: #1a3fa8; } .serp .d { color: #4b5561; font-size: .875rem; }
 

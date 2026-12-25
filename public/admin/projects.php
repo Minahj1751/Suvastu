@@ -15,12 +15,10 @@ include __DIR__ . '/../includes/admin-header.php';
     <form id="projectForm" enctype="multipart/form-data" novalidate>
         <input type="hidden" id="pId" value="<?= $editId ?: '' ?>">
         <fieldset>
-            <legend>Basics</legend>
+            <legend>Project Highlights</legend>
             <div class="form-row">
-                <div class="form-group"><label for="pName">Project Name *</label><input type="text" id="pName" required maxlength="190"><p class="hint">Without “Suvastu” — the website adds it.</p></div>
-                <div class="form-group"><label for="pLocation">Location *</label><input type="text" id="pLocation" required maxlength="190" placeholder="e.g. Dhanmondi"></div>
-            </div>
-            <div class="form-row">
+                <div class="form-group"><label for="pName">Project Name *</label><input type="text" id="pName" required maxlength="190" placeholder="e.g. Mir House"><p class="hint">Without “Suvastu” — the website adds it.</p></div>
+                <div class="form-group"><label for="pLocation">Location *</label><input type="text" id="pLocation" required maxlength="190" placeholder="e.g. Bashundhara Block K, Dhaka"></div>
                 <div class="form-group"><label for="pCategory">Category *</label>
                     <select id="pCategory" required>
                         <option value="">Select…</option>
@@ -29,6 +27,28 @@ include __DIR__ . '/../includes/admin-header.php';
                         <option value="residential_commercial">Residential-cum-Commercial</option>
                     </select>
                 </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="pBuildingType">Building Type</label><input type="text" id="pBuildingType" maxlength="255" placeholder="e.g. G+8 Storied Residential Building"></div>
+                <div class="form-group"><label for="pFacing">Facing</label><input type="text" id="pFacing" maxlength="255" placeholder="e.g. North Facing"></div>
+                <div class="form-group"><label for="pLandSize">Land Size</label><input type="text" id="pLandSize" maxlength="255" placeholder="e.g. 5 Katha"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="pApartmentSize">Apartment Size</label><input type="text" id="pApartmentSize" maxlength="255" placeholder="e.g. 2095 Sft"></div>
+                <div class="form-group"><label for="pBedrooms">Bedrooms</label><input type="text" id="pBedrooms" maxlength="100" placeholder="e.g. 4"></div>
+                <div class="form-group"><label for="pBathrooms">Bathrooms</label><input type="text" id="pBathrooms" maxlength="100" placeholder="e.g. 4"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="pBalconies">Balconies</label><input type="text" id="pBalconies" maxlength="100" placeholder="e.g. 3"></div>
+                <div class="form-group"><label for="pAvailableFloors">Available Floors</label><input type="text" id="pAvailableFloors" maxlength="2000" placeholder="e.g. 2nd, 3rd, 5th &amp; 6th Floor"></div>
+                <div class="form-group"><label for="pExpectedHandover">Expected Handover</label><input type="text" id="pExpectedHandover" maxlength="100" placeholder="e.g. 2029"></div>
+            </div>
+            <div class="form-group"><label for="pMapUrl">Google Maps Embed</label><input type="text" id="pMapUrl" maxlength="2000" placeholder="Paste a Google Maps embed URL or the copied iframe code"><p class="hint">Paste either the embed URL or Google Maps’ iframe code. Only its validated URL is saved.</p>
+                <div class="map-preview" id="pMapPreview" hidden></div></div>
+        </fieldset>
+        <fieldset>
+            <legend>Basics</legend>
+            <div class="form-row">
                 <div class="form-group"><label for="pStage">Status *</label>
                     <select id="pStage" required>
                         <option value="">Select…</option>
@@ -47,10 +67,6 @@ include __DIR__ . '/../includes/admin-header.php';
             <div class="form-group"><label for="pShort">Short Description *</label><input type="text" id="pShort" required maxlength="500"><p class="hint">Shown on project cards.</p></div>
             <div class="form-group"><label for="pTagline">Tagline</label><input type="text" id="pTagline" maxlength="300"><p class="hint">Large line at the top of the project page.</p></div>
             <div class="form-group"><label for="pDesc">Full Description</label><textarea id="pDesc" rows="5" maxlength="20000"></textarea></div>
-            <div class="form-row">
-                <div class="form-group"><label for="pSizes">Unit sizes</label><input type="text" id="pSizes" maxlength="300" placeholder="e.g. 1,816 / 1,863 SFT"></div>
-                <div class="form-group"><label for="pStoreys">Storeys</label><input type="number" id="pStoreys" min="1" max="200"></div>
-            </div>
         </fieldset>
         <fieldset>
             <legend>Files</legend>
@@ -60,6 +76,11 @@ include __DIR__ . '/../includes/admin-header.php';
                     <img id="pCoverPreview" class="preview-img" alt="Cover preview" hidden></div>
                 <div class="form-group"><label for="pBrochure">Brochure (PDF)</label><input type="file" id="pBrochure" accept="application/pdf,.pdf">
                     <p class="hint" id="pBrochureCurrent"></p></div>
+            </div>
+            <div class="form-group"><label for="pFloorPlans">Floor Plan Images</label><input type="file" id="pFloorPlans" accept="image/jpeg,image/png,image/webp" multiple>
+                <p class="hint">Choose multiple JPG, PNG or WebP files. Floor plans stay separate from the project gallery.</p>
+                <div id="pFloorPlanCurrent" class="media-grid"></div>
+                <div id="pFloorPlanSelected" class="media-grid"></div>
             </div>
             <p class="hint muted" style="margin-bottom:18px">This server accepts files up to <?= e(ini_get('upload_max_filesize')) ?> each.</p>
         </fieldset>
@@ -117,10 +138,70 @@ include __DIR__ . '/../includes/admin-header.php';
     var slug = '';
     // API field => form element
     var FIELDS = { name: 'pName', location_name: 'pLocation', category: 'pCategory', status: 'pStage', short_description: 'pShort', tagline: 'pTagline',
-        description: 'pDesc', unit_sizes: 'pSizes', storeys: 'pStoreys', is_published: 'pPublished', meta_title: 'pMetaTitle', meta_description: 'pMetaDesc' };
+        description: 'pDesc', is_published: 'pPublished', meta_title: 'pMetaTitle', meta_description: 'pMetaDesc',
+        building_type: 'pBuildingType', facing: 'pFacing', land_size: 'pLandSize', apartment_size: 'pApartmentSize',
+        bedrooms: 'pBedrooms', bathrooms: 'pBathrooms', balconies: 'pBalconies', available_floors: 'pAvailableFloors',
+        expected_handover: 'pExpectedHandover', google_map_embed_url: 'pMapUrl' };
     var CAT = { residential: 'Residential', commercial: 'Commercial', residential_commercial: 'Mixed' };
     var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; };
     var thumb = function (p) { return p ? (p.indexOf('assets/') === 0 ? window.SUVASTU.baseUrl + '/' + p : Admin.fileUrl(p, 480)) : ''; };
+    var floorPlanObjectUrls = [];
+
+    function validMapEmbedUrl(value) {
+        try {
+            var u = new URL(value);
+            if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hash) return false;
+            if ((u.hostname === 'www.google.com' || u.hostname === 'google.com')
+                && u.search && /^\/maps\/embed(?:\/v1\/(?:place|view|directions|search|streetview))?\/?$/.test(u.pathname)) return true;
+            return u.hostname === 'maps.google.com' && u.pathname === '/maps' && u.searchParams.get('output') === 'embed';
+        } catch (e) { return false; }
+    }
+
+    function mapEmbedSource(value) {
+        var match = value.match(/^\s*<iframe\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>\s*(?:<\/iframe\s*>)?\s*$/i);
+        var source = match ? (match[1] || match[2] || match[3] || '') : value.trim();
+        source = source.replace(/&amp;/gi, '&');
+        return validMapEmbedUrl(source) ? source : '';
+    }
+
+    function updateMapPreview() {
+        var value = mapEmbedSource($('pMapUrl').value);
+        var preview = $('pMapPreview');
+        if (!value) {
+            preview.hidden = true;
+            preview.innerHTML = '';
+            return;
+        }
+        preview.innerHTML = '<iframe title="Google Maps preview" src="' + esc(value) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" allowfullscreen></iframe>';
+        preview.hidden = false;
+    }
+
+    function clearFloorPlanPreviews() {
+        floorPlanObjectUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+        floorPlanObjectUrls = [];
+    }
+
+    function renderFloorPlanImages(images) {
+        var current = $('pFloorPlanCurrent');
+        images = images || [];
+        current.innerHTML = images.length ? images.map(function (image, index) {
+            var legacy = image.id == null;
+            return '<label class="media-item"><div class="thumb"><img src="' + esc(Admin.fileUrl(image.image_path)) +
+                '" alt="Saved floor plan ' + (index + 1) + '"></div><span class="name">Saved floor plan ' + (index + 1) + '</span>' +
+                '<span class="row"><input type="checkbox" data-floor-plan-remove="' + (legacy ? 'legacy' : esc(image.id)) + '"> Remove</span></label>';
+        }).join('') : '<p class="muted">No saved floor plan images.</p>';
+    }
+
+    function renderSelectedFloorPlans() {
+        clearFloorPlanPreviews();
+        var files = $('pFloorPlans').files;
+        $('pFloorPlanSelected').innerHTML = Array.prototype.map.call(files, function (file, index) {
+            var url = URL.createObjectURL(file);
+            floorPlanObjectUrls.push(url);
+            return '<div class="media-item"><div class="thumb"><img src="' + esc(url) + '" alt="Selected floor plan ' + (index + 1) + '"></div>' +
+                '<span class="name">' + esc(file.name) + '</span></div>';
+        }).join('');
+    }
 
     /* ---- List ---- */
     function loadProjects() {
@@ -156,7 +237,7 @@ include __DIR__ . '/../includes/admin-header.php';
         if (!b) return;
         if (b.dataset.edit) edit(+b.dataset.edit);
         if (b.dataset.gallery) loadGallery(+b.dataset.gallery, b.dataset.name);
-        if (b.dataset.del) Admin.ask({ title: 'Delete ' + b.dataset.name + '?', text: 'The project, its gallery images and its brochure are deleted. This cannot be undone.', action: 'Delete project', danger: true }).then(function (yes) {
+        if (b.dataset.del) Admin.ask({ title: 'Delete ' + b.dataset.name + '?', text: 'The project, its gallery images, floor plan and brochure are deleted. This cannot be undone.', action: 'Delete project', danger: true }).then(function (yes) {
             if (!yes) return;
             Admin.busy(b, Admin.api('admin/projects/item.php?id=' + b.dataset.del, { method: 'DELETE' })).then(function (res) { Admin.report(res); loadProjects(); });
         });
@@ -185,6 +266,7 @@ include __DIR__ . '/../includes/admin-header.php';
 
     /* ---- Create / edit ---- */
     function openForm(p) {
+        clearFloorPlanPreviews();
         $('projectForm').reset();
         Admin.clearErrors(FIELDS);
         $('pId').value = p ? p.id : '';
@@ -196,15 +278,22 @@ include __DIR__ . '/../includes/admin-header.php';
         var img = $('pCoverPreview');
         img.hidden = !(p && p.cover_image);
         if (p && p.cover_image) img.src = thumb(p.cover_image);
+        renderFloorPlanImages(p && p.floor_plan_images ? p.floor_plan_images : []);
+        $('pFloorPlanSelected').innerHTML = '';
         $('pBrochureCurrent').innerHTML = p && p.brochure_path
             ? '<a href="' + esc(Admin.fileUrl(p.brochure_path)) + '" target="_blank" rel="noopener">View current PDF</a> — upload a new file to replace it' : '';
+        updateMapPreview();
         ['pMetaTitle', 'pMetaDesc'].forEach(function (id) { $(id).refreshCount(); });
         serp();
         $('formCard').hidden = false;
         $('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
         history.replaceState(null, '', pageUrl + (p ? '?edit=' + p.id : ''));
     }
-    function closeForm() { $('formCard').hidden = true; history.replaceState(null, '', pageUrl); }
+    function closeForm() {
+        clearFloorPlanPreviews();
+        $('formCard').hidden = true;
+        history.replaceState(null, '', pageUrl);
+    }
     function edit(id) {
         Admin.api('admin/projects/item.php?id=' + id).then(function (res) { if (res.ok) openForm(res.body.data.project); else Admin.report(res); });
     }
@@ -212,6 +301,8 @@ include __DIR__ . '/../includes/admin-header.php';
     $('pCancel').onclick = function (e) { e.preventDefault(); closeForm(); };
     $('pImages').onclick = function () { loadGallery(+$('pId').value, $('pName').value); };
     Admin.previewFile($('pCover'), $('pCoverPreview'));
+    $('pFloorPlans').addEventListener('change', renderSelectedFloorPlans);
+    $('pMapUrl').addEventListener('input', updateMapPreview);
     Admin.counter($('pMetaTitle'), 60);
     Admin.counter($('pMetaDesc'), 160);
 
@@ -229,6 +320,12 @@ include __DIR__ . '/../includes/admin-header.php';
         Object.keys(FIELDS).forEach(function (k) { fd.append(k, $(FIELDS[k]).value); });
         if ($('pCover').files[0]) fd.append('cover_image', $('pCover').files[0]);
         if ($('pBrochure').files[0]) fd.append('brochure', $('pBrochure').files[0]);
+        var floorPlanFiles = $('pFloorPlans').files;
+        for (var i = 0; i < floorPlanFiles.length; i++) fd.append('floor_plan_images[]', floorPlanFiles[i]);
+        $('pFloorPlanCurrent').querySelectorAll('[data-floor-plan-remove]:checked').forEach(function (checkbox) {
+            if (checkbox.dataset.floorPlanRemove === 'legacy') fd.append('remove_legacy_floor_plan', '1');
+            else fd.append('remove_floor_plan_ids[]', checkbox.dataset.floorPlanRemove);
+        });
         var id = +$('pId').value;
         // Multipart requires POST — PHP does not populate $_POST/$_FILES for PATCH.
         Admin.busy($('pSubmit'), Admin.api(id ? 'admin/projects/item.php?id=' + id : 'admin/projects/index.php', { method: 'POST', body: fd })).then(function (res) {

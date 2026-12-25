@@ -307,8 +307,6 @@
             : '<div class="no-image">No image</div>';
         var status = SITE.statusLabel(p.status);
         var description = String(p.description_excerpt || '').trim();
-        var unitSizes = String(p.unit_sizes || '').trim() || 'Not listed';
-        var storeys = Number(p.storeys) > 0 ? Math.floor(Number(p.storeys)) + ' storeys' : 'Not listed';
         return '' +
             '<article class="project-card-wrap reveal rise" style="--d:' + (index % 3 * 0.1) + 's">' +
                 '<a class="project-card" href="' + esc(SITE.projectUrl(p)) + '">' +
@@ -317,8 +315,6 @@
                         '<span class="status status-' + esc(p.status || 'none') + '">' + esc(status) + '</span>' +
                         '<div class="project-card-info" aria-label="Project information">' +
                             '<div class="project-card-info-item"><span class="info-label">Category</span><span class="info-value">' + esc(SITE.categoryLabel(p.category)) + '</span></div>' +
-                            '<div class="project-card-info-item"><span class="info-label">Size</span><span class="info-value">' + esc(unitSizes) + '</span></div>' +
-                            '<div class="project-card-info-item"><span class="info-label">Storeys</span><span class="info-value">' + esc(storeys) + '</span></div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="body">' +

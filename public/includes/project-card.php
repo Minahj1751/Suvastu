@@ -8,8 +8,6 @@ $typeLabel = ['residential' => 'Residential', 'commercial' => 'Commercial', 'res
 $location = $p['location_name'] ?? '';
 $name = $p['name'] ?? '';
 $description = trim((string)($p['description_excerpt'] ?? ''));
-$unitSizes = trim((string)($p['unit_sizes'] ?? ''));
-$storeys = !empty($p['storeys']) ? (int)$p['storeys'] . ' storeys' : 'Not listed';
 ?>
 <article class="project-card-wrap reveal rise" style="--d:<?= $index % 3 * 0.1 ?>s">
     <a class="project-card" href="<?= e($href) ?>">
@@ -24,12 +22,6 @@ $storeys = !empty($p['storeys']) ? (int)$p['storeys'] . ' storeys' : 'Not listed
             <div class="project-card-info" aria-label="Project information">
                 <div class="project-card-info-item">
                     <span class="info-label">Category</span><span class="info-value"><?= e($typeLabel) ?></span>
-                </div>
-                <div class="project-card-info-item">
-                    <span class="info-label">Size</span><span class="info-value"><?= e($unitSizes !== '' ? $unitSizes : 'Not listed') ?></span>
-                </div>
-                <div class="project-card-info-item">
-                    <span class="info-label">Storeys</span><span class="info-value"><?= e($storeys) ?></span>
                 </div>
             </div>
         </div>
