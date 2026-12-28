@@ -1,7 +1,7 @@
 # Suvastu Real Estate
 
 Full-stack real estate website + admin system: public website, versioned PHP
-REST API, Normal Admin panel, and developer-only Super Admin panel — one
+REST API, Normal Admin panel, and developer-only Demo Admin panel — one
 integrated monolith deployable on ordinary PHP/MySQL shared hosting (cPanel).
 
 ## 1. Features
@@ -18,7 +18,7 @@ integrated monolith deployable on ordinary PHP/MySQL shared hosting (cPanel).
 - Admin panel (`/admin/`): project CRUD with image, brochure and SEO fields,
   Leads CRM with notes, follow-ups and CSV export, query management, homepage
   hero, contact settings, own-password change, OTP + JWT password reset.
-- Super Admin panel (`/super-admin/`): admin account management, branding/logo,
+- Demo Admin panel (`/Demo-admin/`): admin account management, branding/logo,
   global settings, SEO & analytics, audit logs, system health.
 - Security: PDO prepared statements, bcrypt password hashing, secure sessions
   (HttpOnly/Secure/SameSite, regeneration, idle+absolute timeouts), CSRF tokens,
@@ -44,7 +44,7 @@ suvastu-real-estate/
 │   ├── sitemap.php robots.php   # answer /sitemap.xml and /robots.txt
 │   ├── .htaccess            # clean addresses, redirects, caching, headers
 │   ├── .user.ini            # upload limits
-│   ├── admin/  super-admin/ # the two admin panels
+│   ├── admin/  Demo-admin/ # the two admin panels
 │   ├── api/v1/              # REST endpoints (see §14)
 │   ├── includes/            # admin header/footer, project card
 │   └── assets/
@@ -119,10 +119,10 @@ procedure (`php tools/send-test-mail.php you@example.com`), and a
 troubleshooting table. Inbox placement is never guaranteed; SMTP acceptance
 only means the server accepted the message.
 
-## 11. Create the first Super Admin (secure, one-time)
+## 11. Create the first Demo Admin (secure, one-time)
 
 ```
-php tools/create-super-admin.php
+php tools/create-Demo-admin.php
 ```
 
 Prompts for name/email/password (hidden input). Re-running with the same email
@@ -132,16 +132,16 @@ No SSH? Use the temporary `setup-once.php` runner described in
 
 ## 12. Normal Admin accounts
 
-Super Admin → **Manage Admins** → create accounts (normal `admin` role only).
+Demo Admin → **Manage Admins** → create accounts (normal `admin` role only).
 Admins log in at `/admin/login.php`. Password reset for any admin:
 `/admin/forgot-password.php` (email → 6-digit OTP → new password).
 
 ## 13. Role / permission matrix
 
-| Capability | `admin` | `super_admin` |
+| Capability | `admin` | `Demo_admin` |
 |---|---|---|
 | Login to `/admin/` | ✅ | ✅ (redirects appropriately) |
-| Login to `/super-admin/` | ❌ (denied) | ✅ |
+| Login to `/Demo-admin/` | ❌ (denied) | ✅ |
 | Create/edit/delete/publish projects | ✅ | ✅ |
 | View/update landowner queries | ✅ | ✅ |
 | Edit contact settings | ✅ | ✅ |
@@ -177,7 +177,7 @@ Session-authenticated endpoints also require the `X-CSRF-Token` header
 | `POST landowner-queries.php` | JSON: name, phone, email, location_name, land_size, land_unit(katha/bigha/square_feet), map_location(url or "lat,lng"), ownership_type(owner/on_behalf), message, website(honeypot) | 201 on success. Rate-limited per IP; optional reCAPTCHA if configured. |
 | `GET file.php?path=...` | — | Streams private uploaded images (path-traversal safe). |
 
-### Admin (role: admin or super_admin, session + CSRF)
+### Admin (role: admin or Demo_admin, session + CSRF)
 
 | Method & path | Notes |
 |---|---|
@@ -198,17 +198,6 @@ Session-authenticated endpoints also require the `X-CSRF-Token` header
 | `GET/POST admin/leads/`, `admin/leads/item.php`, `note.php`, `followup.php`, `followup-done.php` | Leads CRM: list, create, update, notes, follow-ups. |
 | `GET/POST/PATCH/DELETE admin/hero` | Homepage hero mode, texts and media. |
 
-### Super Admin only (role: super_admin)
-
-| Method & path | Notes |
-|---|---|
-| `GET super-admin/system` | Health info — no secrets. |
-| `GET super-admin/admins` | List admin accounts. |
-| `POST super-admin/admins` | Create **normal admin only** — `super_admin` cannot be created via API. |
-| `PATCH super-admin/admin-item.php?id=` | Update name/email/status of normal admins. Super-admin accounts and self-modification are refused. |
-| `GET/PATCH super-admin/settings` | Branding keys (site_name, tagline, hero, socials). |
-| `POST super-admin/settings` | Multipart `logo` upload. |
-| `GET super-admin/audit-logs?action=&page=` | Audit trail with actor join. |
 
 ## 15. How the pages are put together
 
@@ -238,10 +227,6 @@ optional; gallery images are separate uploads.
 view detail (safe `tel:`/`mailto:` links, map link), update status
 New → Contacted → In Progress → Closed.
 
-## 18. Changing the logo
-
-`/super-admin/settings.php` → upload logo (Super Admin only). Served privately
-via `file.php`; replaces the previous file.
 
 ## 19. Animation
 
@@ -304,7 +289,6 @@ subdomain, database, configuration, SEO, moving the main domain and rolling back
 
 - [ ] `.env` production values set; `APP_DEBUG=false`
 - [ ] HTTPS live; HTTP→HTTPS redirect verified
-- [ ] First super admin created via CLI/setup-runner; temp files deleted
 - [ ] Normal admin account created for staff
 - [ ] SMTP test email received; SPF/DKIM/DMARC published
 - [ ] Sample project + landowner test submission verified end-to-end
@@ -314,7 +298,6 @@ subdomain, database, configuration, SEO, moving the main domain and rolling back
 **Known limitations:**
 - reCAPTCHA is optional and unconfigured by default (honeypot + rate limit active).
 - No 2FA yet — strong passwords + IP allowlisting at the web-server level are
-  the recommended compensating controls for `/super-admin/`.
 - Email template is basic HTML; SPF/DKIM/DMARC are DNS-side responsibilities.
 - Rate limiter is file-based (per-server); behind multiple nodes use a shared store.
 - No claim of "unhackable" — shared hosting imposes residual risks documented
