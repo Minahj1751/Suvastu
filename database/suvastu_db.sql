@@ -1,5 +1,5 @@
 -- Suvastu Real Estate — complete EMPTY database (structure only) for a fresh install.
--- Combines schema.sql + upgrade-2026-12.sql. Import into an EMPTY database via phpMyAdmin.
+-- Complete current schema, including applied upgrades. Import into an EMPTY database via phpMyAdmin.
 -- To move your existing projects, leads and settings, import an export of your local database instead.
 
 -- ======================================================================
@@ -94,7 +94,11 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
     expires_at  DATETIME NOT NULL,
     attempts    TINYINT UNSIGNED NOT NULL DEFAULT 0,
     used_at     DATETIME NULL,
+    active_admin_id INT UNSIGNED GENERATED ALWAYS AS (
+        CASE WHEN used_at IS NULL THEN admin_id ELSE NULL END
+    ) STORED,
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_otp_active_admin (active_admin_id),
     KEY idx_otp_admin (admin_id),
     CONSTRAINT fk_otp_admin FOREIGN KEY (admin_id)
         REFERENCES admins (id) ON DELETE CASCADE

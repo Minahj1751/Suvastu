@@ -136,7 +136,7 @@ final class PageRenderer
         ];
         if (!empty($p['cover_image'])) $meta['image'] = SeoService::absoluteImage($p['cover_image']);
 
-        // Plain server-side version; project.js replaces it with the full layout
+        // Plain server-side version; static/project.js replaces it with the full layout
         $body = '<div class="wrap project-hero"><h1>Suvastu ' . e($p['name']) . '</h1>'
             . (!empty($p['tagline']) ? '<p>' . e($p['tagline']) . '</p>' : '')
             . '<p>' . nl2br(e($summary)) . '</p>'

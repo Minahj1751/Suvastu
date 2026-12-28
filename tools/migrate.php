@@ -1,6 +1,6 @@
 <?php
 /** Run DB migrations (CLI only): applies schema.sql on fresh installs, then
- *  applies database/upgrade-*.sql files. Idempotent: existing tables are kept,
+ *  applies database/migrations/upgrade-*.sql files. Idempotent: existing tables are kept,
  *  duplicate-column ALTERs are skipped. Never deletes data. */
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit('CLI only.'); }
 require_once dirname(__DIR__) . '/app/bootstrap.php';
@@ -38,7 +38,7 @@ if (!Database::one("SHOW TABLES LIKE 'admins'")) {
 }
 
 // Versioned upgrades (alphabetical)
-foreach (glob(SUVASTU_ROOT . '/database/upgrade-*.sql') ?: [] as $f) {
+foreach (glob(SUVASTU_ROOT . '/database/migrations/upgrade-*.sql') ?: [] as $f) {
     applySqlFile($f);
 }
 

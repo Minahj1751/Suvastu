@@ -486,8 +486,8 @@ Please confirm:
 <li>Wait for the green message.</li>
 </ol>
 <h3>Starting without data instead</h3>
-<p>For an empty website, import <code>database/install-fresh.sql</code> from this project. It creates all 22 tables with nothing in them. Then create the first login as described in guide 05, step 7.</p>
-<p>Do not import <code>schema.sql</code> on its own. It is the older half of the structure, and the project pages need the columns added by <code>upgrade-2026-12.sql</code>. <code>install-fresh.sql</code> contains both.</p>
+<p>For an empty website, import <code>database/suvastu_db.sql</code> from this project. It creates the application tables with nothing in them. Then create the first login as described in guide 05, step 7.</p>
+<p>For an existing installation, back up the database first, then run <code>php tools/migrate.php</code> to apply the versioned SQL files in <code>database/migrations/</code>. The OTP migration keeps only the newest unused OTP and adds a database constraint preventing multiple active OTPs for one admin. It does not alter admin accounts.</p>
 <h2 id="g04-7">6. Check the tables</h2>
 <p>Click the database name in phpMyAdmin. You should see these 22 tables:</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre><code>admins                 audit_logs             blog_posts
@@ -507,7 +507,8 @@ WHERE table_schema = DATABASE()
   AND column_name IN ('tagline','unit_sizes','storeys','is_featured','meta_title',
                       'meta_description','map_embed','brochure_path','sort_order');
 </code></pre></div>
-<p>If the answer is less than 9, your local database never received the upgrade. Import <code>database/upgrade-2026-12.sql</code> once. If phpMyAdmin stops with "Duplicate column", some columns already exist: ask a developer to run <code>php tools/migrate.php</code>, which skips what is already there.</p>
+<p>If the answer is less than 9, your local database never received the upgrade. Run <code>php tools/migrate.php</code> to apply the versioned SQL files in <code>database/migrations/</code>. The runner skips columns and tables that already exist.</p>
+<p>The OTP upgrade requires MySQL 5.7+ or MariaDB 10.3+. The deployment examples now use separate <code>RATE_LIMIT_OTP_REQUEST_MAX</code> and <code>RATE_LIMIT_OTP_VERIFY_MAX</code> settings; older <code>RATE_LIMIT_OTP_MAX</code> values continue to work as a fallback.</p>
 <p>To check the relationships between tables:</p>
 <div class="code"><button type="button" class="copy">Copy</button><pre><code>SELECT COUNT(*) AS must_be_18
 FROM information_schema.key_column_usage
@@ -587,7 +588,8 @@ MAIL_RECIPIENT=sales@example.com
 
 RATE_LIMIT_LOGIN_MAX=5
 RATE_LIMIT_LOGIN_WINDOW=300
-RATE_LIMIT_OTP_MAX=5
+RATE_LIMIT_OTP_REQUEST_MAX=10
+RATE_LIMIT_OTP_VERIFY_MAX=10
 RATE_LIMIT_OTP_WINDOW=600
 RATE_LIMIT_QUERY_MAX=5
 RATE_LIMIT_QUERY_WINDOW=3600

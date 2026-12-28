@@ -30,7 +30,7 @@ suvastu-real-estate/
 
 ### Stack & conventions
 - PHP ≥ 8.0, PDO prepared statements, `password_hash`, sessions hardened (HttpOnly/Secure/SameSite, idle+absolute timeout), CSRF tokens, RBAC (`Auth::requireRole`), file-based rate limiting, audit logging, private upload storage served via `api/v1/file.php`.
-- Frontend: semantic HTML + `style.css` (custom, not framework) + vanilla JS fetching `/api/v1/*`. Three.js r128 + GSAP + ScrollTrigger already vendored — homepage has a scroll-driven building-construction animation (`js/building.js`).
+- Frontend: semantic HTML + custom CSS + vanilla JS fetching `/api/v1/*`. The unused Three.js building animation and its GSAP/Three.js vendor files have been removed.
 - `.env` config; `.htaccess` deny-all at root, `public/.htaccess` rewrites to `router.php`.
 
 ### What exists (working)
@@ -59,7 +59,7 @@ suvastu-real-estate/
 - Palette: light `oklch` neutrals, `--primary` ≈ oklch(0.49 0.19 262) (strong blue), ink `oklch(0.22 0.05 263)`; dark theme via `.dark` class toggle (`next-themes`, default light, `enableSystem=false`).
 - Signature elements: fixed header that hides on scroll-down, hero over-video with scroll-driven clip-path/scale parallax, oversized serif headlines with word-by-word "SplitText" reveal, eyebrow labels `( 01 ) —`, counter stats, marquee of locations, hover-preview "Index" list, editorial project cards (4:5 image, status eyebrow, "Suvastu *Name*" serif title), sticky filter bar on projects page, project detail with parallax image + facts table + next-project link, landmark page with video hero + scroll floor-scrubber (32 storeys), contact page with underline-floating-label form + Google Maps embed, ink footer with giant "Suvastu" wordmark + Dhaka clock.
 - Motion: `motion/react` (Framer) — in PHP reimplement with vanilla JS + IntersectionObserver + CSS transitions. GSAP/ScrollTrigger already vendored and can drive scroll effects.
-- Assets: `public/images/*.webp|png` (9 project images + logo.webp), `public/video/*.mp4` (hero cinematic desktop+mobile, landmark 30468.mp4, 40673.mp4).
+- Assets: bundled project images, logo and icons in `public/assets/img/`; the mobile hero and landmark video are in `public/assets/video/`.
 
 ### Missing/incomplete in Next.js
 - Contact form is fake (client-side only, no backend). Project data static. No blog/news/services/careers/reviews. Footer says "Design concept — not an official release."

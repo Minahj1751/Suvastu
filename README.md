@@ -51,7 +51,7 @@ suvastu-real-estate/
 │       ├── css/site.css     # public design system
 │       ├── css/style.css    # admin design
 │       ├── js/              # site-static.js (shared), static/*.js (per page),
-│       │                    #   cursor.js, lightbox.js, admin.js
+│       │                    #   cursor.js, admin.js
 │       └── fonts/ images/ img/ vendor/
 ├── app/                     # PRIVATE: never web-accessible
 │   ├── bootstrap.php        # config, autoload, session, headers, exceptions
@@ -61,8 +61,8 @@ suvastu-real-estate/
 │   ├── services/            # PageRenderer, SeoService, RedirectService,
 │   │                        #   ImageService, UploadService, Mailer, AuditService
 │   └── storage/             # uploads/, cache/, logs/, ratelimit/
-├── database/                # install-fresh.sql (all tables, empty),
-│                            #   schema.sql + upgrade-2026-12.sql (history)
+├── database/                # suvastu_db.sql (full empty schema),
+│                            #   migrations/ (upgrade history), backups/ (local exports)
 ├── deployment/              # cPanel guide: start with README.md
 ├── docs/  tools/  vendor/
 └── .env.example  .env (git-ignored)  composer.json  .htaccess
@@ -79,7 +79,7 @@ docroot, the project root `.htaccess` denies all web access and
    (or any htdocs subfolder).
 3. Create database `suvastu_real_estate` in phpMyAdmin
    (http://localhost/phpmyadmin → New → name it → utf8mb4_unicode_ci → Create).
-4. Select the DB → **Import** → choose `database/install-fresh.sql` → Go.
+4. Select the DB → **Import** → choose `database/suvastu_db.sql` → Go.
 5. Copy `.env.example` → `.env` and set values (defaults already work for
    XAMPP: `DB_USER=root`, `DB_PASS=` empty, `APP_ENV=development`).
 6. Run `composer install` in the project folder (installs PHPMailer).
@@ -93,7 +93,8 @@ Browse to `http://localhost/suvastu-real-estate/public/` — the app lives under
 All configuration is in `.env` (see `.env.example` for every key). `.env` is
 git-ignored. On shared hosting place it **outside** `public_html` when possible;
 the loader also checks `../.env` relative to the project root before falling
-back to the in-project file.
+back to the in-project file. OTP requests and verification have separate IP
+limits; legacy `RATE_LIMIT_OTP_MAX` values remain supported as a fallback.
 
 Generate secrets:
 - `JWT_SECRET`: `php -r "echo bin2hex(random_bytes(32));"`
@@ -169,7 +170,7 @@ Session-authenticated endpoints also require the `X-CSRF-Token` header
 | `POST auth/login.php` | `{email, password}` | Returns admin + `csrf_token`. Rate-limited. |
 | `POST auth/logout.php` | — | Destroys session. |
 | `POST auth/forgot-password.php` | `{email}` | Always generic response; emails OTP if account exists. |
-| `POST auth/verify-otp.php` | `{email, otp}` | Returns `{reset_token, expires_in}` (JWT, 5 min, single-use). |
+| `POST auth/verify-otp.php` | `{email, otp}` | OTP expires in 3 min; returns `{reset_token, expires_in}` (JWT, 5 min, single-use). |
 | `POST auth/reset-password.php` | `{reset_token, password, password_confirm}` | Consumes token, bumps session version (logs out everywhere), emails notice. |
 | `GET projects/index.php` or `GET projects/` | `?category=&status=&location=&page=&per_page=` | Published only. `location` is the ONLY search field. Max 50/page. |
 | `GET projects/show.php?id=` or `?slug=` | — | Single published project + gallery. |

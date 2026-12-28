@@ -15,8 +15,8 @@
 - `includes/project-card.php` shared partial; cards link to SEO route `/project/{slug}`.
 
 ### Database (Phase 8, additive)
-- `database/upgrade-2026-12.sql`: new `projects` columns (tagline, unit_sizes, storeys, is_featured, meta_*, map_embed, brochure_path, sort_order) + tables `units`, `leads`, `lead_notes`, `lead_followups`, `services`, `landmarks`, `reviews`, `news`, `events`, `blog_posts`, `careers`, `job_applications`, `media`.
-- `tools/migrate.php` now applies base schema + all `upgrade-*.sql` idempotently (skips duplicate column/table errors).
+- Versioned SQL files in `database/migrations/`: new `projects` columns (tagline, unit_sizes, storeys, is_featured, meta_*, map_embed, brochure_path, sort_order) + tables `units`, `leads`, `lead_notes`, `lead_followups`, `services`, `landmarks`, `reviews`, `news`, `events`, `blog_posts`, `careers`, `job_applications`, `media`.
+- `tools/migrate.php` applies the versioned migration files idempotently (skips duplicate column/table errors).
 - `tools/seed-projects.php` seeds the 9 showcase projects (idempotent).
 
 ### CRM (Phase 6, partial)
@@ -41,6 +41,5 @@
 7. Full QA at 1440/1366/768/390 + dark mode; deployment guide update.
 
 ## Notes
-- Old `style.css` remains for admin panel only; `main.js`, `projects.js`, `project.js` are superseded by `site.js` (kept for reference, unused).
-- The Three.js building-construction animation (`building.js`) is preserved but no longer on the homepage to match the approved Next.js design; can be re-added (e.g. landmark page) if desired.
+- Old `style.css` remains for the admin panel only. Unused legacy scripts and the abandoned Three.js building animation with its vendor dependencies were removed; active pages use `site.js` and `static/*.js`.
 - `landowner-queries` flow unchanged; new `leads` table is the CRM going forward.

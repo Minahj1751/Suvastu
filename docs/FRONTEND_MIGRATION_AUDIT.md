@@ -30,7 +30,7 @@ vendored GSAP/ScrollTrigger + Three.js where they add real value.
 | `motion/reveal.tsx`, `counter.tsx`, `parallax-image.tsx`, `dhaka-clock.tsx`, `theme-toggle.tsx`, `logo.tsx` | vanilla JS equivalents in `assets/js/motion.js`, `clock.js` | IntersectionObserver reveals, counters, parallax |
 
 ## Data source changes
-- Next.js `lib/projects.ts` static array → **MySQL `projects` table** (already exists). Fields needed beyond current schema: `tagline`, `unit_sizes`, `storeys`, `is_featured`, SEO fields (`meta_title`, `meta_description`), `map_embed`, `brochure_path`. Added via `database/upgrade-2026-12.sql`.
+- Next.js `lib/projects.ts` static array → **MySQL `projects` table** (already exists). Fields needed beyond current schema: `tagline`, `unit_sizes`, `storeys`, `is_featured`, SEO fields (`meta_title`, `meta_description`), `map_embed`, `brochure_path`. Added via versioned SQL files in `database/migrations/`.
 - Company info (`company` const) → `site_settings` keys (`company_address_*`, `contact_phone`, `contact_email`, `office_hours`, `founded_year`).
 - New content modules (services, reviews, news, events, blog, careers, landmark) get their own tables + admin CRUD.
 

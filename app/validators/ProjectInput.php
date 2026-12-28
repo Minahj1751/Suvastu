@@ -15,7 +15,7 @@ final class ProjectInput
         if ($slug !== null && !preg_match('/^[a-z0-9\-]+$/', $slug)) $slug = null;
         $published = isset($in['is_published']) ? (in_array($in['is_published'], [1, '1', true, 'true', 'on'], true) ? 1 : 0) : null;
 
-        // Optional presentation + SEO fields (columns added by upgrade-2026-12.sql)
+        // Optional presentation + SEO fields (columns added by versioned database migrations)
         $tagline = Validators::str($in['tagline'] ?? null, 300);
         $unitSizes = Validators::str($in['unit_sizes'] ?? null, 300);
         $storeys = (int)($in['storeys'] ?? 0);

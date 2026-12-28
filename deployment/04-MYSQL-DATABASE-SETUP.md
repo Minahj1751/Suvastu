@@ -54,7 +54,7 @@ The website itself only needs SELECT, INSERT, UPDATE and DELETE. The import belo
 
 For an empty website, import `database/install-fresh.sql` from this project. It creates all 22 tables with nothing in them. Then create the first login as described in guide 05, step 7.
 
-Do not import `schema.sql` on its own. It is the older half of the structure, and the project pages need the columns added by `upgrade-2026-12.sql`. `install-fresh.sql` contains both.
+For an empty database, import `database/suvastu_db.sql`, which contains the complete current schema. For an existing installation, run `php tools/migrate.php`; it applies the versioned upgrade files in `database/migrations/`.
 
 ## 6. Check the tables
 
@@ -82,7 +82,7 @@ WHERE table_schema = DATABASE()
                       'meta_description','map_embed','brochure_path','sort_order');
 ```
 
-If the answer is less than 9, your local database never received the upgrade. Import `database/upgrade-2026-12.sql` once. If phpMyAdmin stops with "Duplicate column", some columns already exist: ask a developer to run `php tools/migrate.php`, which skips what is already there.
+If the answer is less than 9, your local database never received the upgrade. Run `php tools/migrate.php` to apply the versioned SQL files in `database/migrations/`; it skips columns and tables that already exist.
 
 To check the relationships between tables:
 

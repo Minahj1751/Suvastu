@@ -83,7 +83,7 @@ final class Mailer
     {
         $subject = 'Your Suvastu password reset code';
         $body = '<p>Your password reset code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">'
-            . e($otp) . '</p><p>This code expires in 10 minutes and can be used once.</p>'
+            . e($otp) . '</p><p>This code expires in 3 minutes and can be used once.</p>'
             . '<p>If you did not request this, ignore this email.</p>';
         return self::send($to, $subject, $body);
     }

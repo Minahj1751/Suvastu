@@ -22,9 +22,9 @@ Missing entirely: `units`, `project_floor_plans`, `project_brochures` (can fold 
 `projects` lacks: tagline, unit_sizes, storeys, is_featured, meta_title/meta_description, map_embed URL, brochure_path, sort_order.
 
 ## Migration policy
-- **Additive only.** New tables via `database/upgrade-2026-12.sql` (CREATE TABLE IF NOT EXISTS). New `projects` columns via `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` guarded by information_schema checks in `tools/migrate.php` (MySQL 8 / MariaDB 10.x support; fallback: plain ALTERs documented for older MariaDB).
+- **Additive only.** New tables and columns are applied from versioned SQL files in `database/migrations/` by `tools/migrate.php`.
 - No existing records are modified or deleted. `landowner_queries` is kept and folded into the new `leads` view (source = landowner) rather than migrated destructively — a compatibility view/union is used in admin.
 - Enum extensions (`completed` already exists in projects.status; leads get their own status ENUM).
 
 ## New tables (planned)
-`leads` (CRM pipeline), `lead_notes`, `lead_followups`, `contact_submissions` (or merge into leads with source=contact), `units`, `services`, `landmarks`, `reviews`, `news`, `events`, `blog_posts`, `careers`, `job_applications`, `media`. See `upgrade-2026-12.sql`.
+`leads` (CRM pipeline), `lead_notes`, `lead_followups`, `contact_submissions` (or merge into leads with source=contact), `units`, `services`, `landmarks`, `reviews`, `news`, `events`, `blog_posts`, `careers`, `job_applications`, `media`. See the versioned SQL files in `database/migrations/`.

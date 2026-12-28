@@ -7,3 +7,4 @@ app/storage/ratelimit/*
 app/storage/cache/*
 !.gitkeep
 *.log
+/database/backups/

@@ -20,13 +20,27 @@ $adminId = (int)$payload['sub'];
 $admin = AdminRepository::find($adminId);
 if (!$admin || $admin['status'] !== 'active') json_error('Account not found or inactive.', 400);
 
-// Single-use enforcement
-if (!ResetTokenRepository::consume($payload['jti'], $adminId)) {
-    json_error('Reset token already used or expired.', 400);
+$pdo = Database::pdo();
+try {
+    $pdo->beginTransaction();
+    $lockedAdmin = Database::one('SELECT id, status FROM admins WHERE id = ? FOR UPDATE', [$adminId]);
+    if (!$lockedAdmin || $lockedAdmin['status'] !== 'active') {
+        $pdo->rollBack();
+        json_error('Account not found or inactive.', 400);
+    }
+    if (!ResetTokenRepository::consume($payload['jti'], $adminId)) {
+        $pdo->rollBack();
+        json_error('Reset token already used or expired.', 400);
+    }
+
+    AdminRepository::setPassword($adminId, $pw);
+    Auth::bumpSessionVersion($adminId);
+    $pdo->commit();
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    throw $e;
 }
 
-AdminRepository::setPassword($adminId, $pw);
-Auth::bumpSessionVersion($adminId); // invalidate all existing sessions
 Mailer::sendPasswordChanged($admin['email']);
 AuditService::log('password_reset', 'admin', $adminId);
 
