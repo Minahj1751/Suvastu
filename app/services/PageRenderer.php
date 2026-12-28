@@ -67,8 +67,10 @@ final class PageRenderer
                     '@type' => 'ListItem', 'position' => $i + 1, 'name' => 'Suvastu ' . $p['name'], 'url' => SeoService::projectUrl($p['slug']),
                 ], array_keys($all['projects']), $all['projects']),
             ];
-        } elseif ($file === 'about' && !is_file(SUVASTU_PUBLIC . '/assets/img/md.jpg')) {
-            // No portrait uploaded yet: show the logo panel without requesting a missing file
+        } elseif ($file === 'about' && !is_file(SUVASTU_PUBLIC . '/assets/img/md.jpg')
+            && trim((string)SettingsRepository::get('about_md_image', '')) === '') {
+            // No portrait uploaded yet (neither assets/img/md.jpg nor the admin upload):
+            // show the logo panel without requesting a missing file
             $html = self::replaceOnce('#<img id="mdPhoto".*?>#s', '', $html);
             $html = str_replace('class="md-fallback"', 'class="md-fallback on"', $html);
         } elseif ($file === 'studio') {

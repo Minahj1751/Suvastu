@@ -35,7 +35,7 @@
     </section>
 
     <!-- ============ MD MESSAGE ============ -->
-    <section class="section">
+    <section class="section" data-md1>
 
         <div class="wrap about-md">
             <div class="md-media reveal">
@@ -45,9 +45,8 @@
                 <div class="md-fallback" id="mdFallback"><img src="assets/img/suvastu_logo.webp" alt="Suvastu Real Estate"></div>
             </div>
             <div class="md-copy">
-                <p class="eyebrow reveal">Leadership</p>
-                
-                <h2 class="title-lg reveal d1">A word from our <em>Managing Director</em></h2>
+                <p class="eyebrow reveal" data-setting="about_md_eyebrow">Leadership</p>
+                <h2 class="title-lg reveal d1" data-setting="about_md_heading">A word from our <em>Managing Director</em></h2>
                 <p class="reveal d2 md-message" data-setting-html="about_md_message">We do not just build buildings — we build addresses that become part of people's lives.</p>
                 <p class="md-sign reveal d3">
                     <strong data-setting="about_md_name">Managing Director</strong>
@@ -57,8 +56,28 @@
         </div>
     </section>
 
+    <!-- ============ MD MESSAGE 2 (text left, photo right) ============ -->
+    <section class="section section-alt" data-md2>
+        <div class="wrap about-md about-md-flip">
+            <div class="md-copy">
+                <p class="eyebrow reveal" data-setting="about_md2_eyebrow">Leadership</p>
+                <h2 class="title-lg reveal d1" data-setting="about_md2_heading">A word from our <em>Managing Director</em></h2>
+                <p class="reveal d2 md-message" data-setting-html="about_md2_message">We do not just build buildings — we build addresses that become part of people's lives.</p>
+                <p class="md-sign reveal d3">
+                    <strong data-setting="about_md2_name">Managing Director</strong>
+                    <span data-setting="about_md2_designation">Suvastu Real Estate Ltd.</span>
+                </p>
+            </div>
+            <div class="md-media reveal">
+                <img id="md2Photo" alt="Managing Director — Suvastu Real Estate" loading="lazy" hidden
+                     onerror="this.style.display='none';document.getElementById('md2Fallback').classList.add('on')">
+                <div class="md-fallback on" id="md2Fallback"><img src="assets/img/suvastu_logo.webp" alt="Suvastu Real Estate"></div>
+            </div>
+        </div>
+    </section>
+
     <!-- ============ PRINCIPLES CARDS ============ -->
-    <section class="section section-alt" aria-labelledby="drives">
+    <section class="section" aria-labelledby="drives">
         <div class="wrap">
             <h2 id="drives" class="title-lg">What drives us</h2>
             <div class="about-cards">
@@ -102,5 +121,42 @@
 <script src="assets/js/cursor.js"></script>
 <script src="assets/js/preloader.js"></script>
 <script src="assets/js/scrollbar.js"></script>
+<script>
+// MD Section 2: admin-controlled photo + show/hide (Super Admin → Site Settings)
+(function () {
+    var SUV = window.SUVASTU;
+    if (!SUV) return;
+    Promise.resolve(SUV.ready).then(function () {
+        var s = SUV.settings || {};
+        var sec = document.querySelector('[data-md2]');
+        if (sec && s.about_md2_show === '0') { sec.style.display = 'none'; }
+        var sec1 = document.querySelector('[data-md1]');
+        if (sec1 && s.about_md_show === '0') { sec1.style.display = 'none'; }
+        // MD photos (Super Admin → Site Settings): a loaded photo must hide
+        // its logo fallback panel, which overlays the image area.
+        function bindMdPhoto(imgId, fbId) {
+            var el = document.getElementById(imgId);
+            if (!el) return;
+            el.addEventListener('load', function () {
+                el.style.display = '';
+                el.hidden = false;
+                var fb = document.getElementById(fbId);
+                if (fb) fb.classList.remove('on');
+            });
+        }
+        bindMdPhoto('mdPhoto', 'mdFallback');
+        bindMdPhoto('md2Photo', 'md2Fallback');
+        var img1 = document.getElementById('mdPhoto');
+        if (img1 && s.about_md_image) {
+            img1.src = SUV.api('file.php?path=' + encodeURIComponent(s.about_md_image));
+        }
+        var img = document.getElementById('md2Photo');
+        if (img && s.about_md2_image) {
+            img.src = SUV.api('file.php?path=' + encodeURIComponent(s.about_md2_image));
+            img.hidden = false;
+        }
+    });
+})();
+</script>
 </body>
 </html>

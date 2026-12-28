@@ -14,6 +14,7 @@ $navItems = $isSuperPanel ? [
     ['system.php', 'System Health', 'pulse'],
     null,
     ['../admin/hero.php', 'Hero Media', 'image'],
+    ['../admin/landmark-hero.php', 'Landmark Hero', 'image'],
     ['../admin/projects.php', 'Manage Projects', 'building'],
     ['../admin/blogs.php', 'Blogs', 'list'],
     ['../admin/leads.php', 'Leads CRM', 'chat'],
@@ -22,6 +23,7 @@ $navItems = $isSuperPanel ? [
 ] : [
     ['dashboard.php', 'Dashboard', 'grid'],
     ['hero.php', 'Hero Media', 'image'],
+    ['landmark-hero.php', 'Landmark Hero', 'image'],
     ['projects.php', 'Projects', 'building'],
     ['blogs.php', 'Blogs', 'list'],
     ['blog-categories.php', 'Blog Categories', 'sliders'],

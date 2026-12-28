@@ -6,7 +6,9 @@ final class SettingsRepository
     /** Settings editable only by super admin. */
     public const SUPER_EDITABLE = ['site_name', 'tagline', 'logo_path', 'social_facebook', 'social_instagram', 'social_youtube', 'social_linkedin', 'hero_title', 'hero_subtitle',
         'about_intro', 'about_what_we_do', 'about_approach',
-        'about_md_name', 'about_md_designation', 'about_md_message',
+        'about_md_eyebrow', 'about_md_heading', 'about_md_name', 'about_md_designation', 'about_md_message', 'about_md_image', 'about_md_show',
+        'about_md2_eyebrow', 'about_md2_heading', 'about_md2_name', 'about_md2_designation',
+        'about_md2_message', 'about_md2_image', 'about_md2_show',
         'landowner_intro',
         'company_address', 'office_hours', 'whatsapp_number', 'map_embed_url',
         'founded_year', 'stat_years', 'stat_projects', 'stat_residents',
@@ -18,12 +20,17 @@ final class SettingsRepository
     /** Settings the public website may read. Everything else stays in the admin. */
     public const PUBLIC_KEYS = [
         'site_name', 'tagline', 'hero_subtitle', 'about_intro', 'about_what_we_do',
-        'about_approach', 'about_md_name', 'about_md_designation', 'about_md_message',
+        'about_approach', 'about_md_eyebrow', 'about_md_heading', 'about_md_name', 'about_md_designation', 'about_md_message', 'about_md_image', 'about_md_show',
+        'about_md2_eyebrow', 'about_md2_heading', 'about_md2_name', 'about_md2_designation',
+        'about_md2_message', 'about_md2_image', 'about_md2_show',
         'landowner_intro', 'contact_phone', 'contact_email',
         'contact_address', 'company_address', 'office_hours', 'whatsapp_number',
         'map_embed_url', 'founded_year', 'stat_years', 'stat_projects',
         'stat_residents', 'meta_description_home',
         'hero_mode', 'hero_video', 'hero_images', 'hero_show_subtitle', 'hero_show_title', 'hero_title',
+        'landmark_hero_mode', 'landmark_hero_video', 'landmark_hero_images',
+        'landmark_hero_name', 'landmark_hero_location', 'landmark_hero_description',
+        'landmark_hero_show_name', 'landmark_hero_show_location', 'landmark_hero_show_desc',
         'logo_path', 'footer_note', 'social_facebook', 'social_instagram', 'social_youtube', 'social_linkedin',
     ];
     /** Keys allowed to be longer than the default 2000 characters. */

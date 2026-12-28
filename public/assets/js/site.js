@@ -223,7 +223,7 @@
 
     /* ---------- Image sliders (.slides inside .stage or .hero-media) ---------- */
     function initSliders() {
-        each('.stage .slides:not([data-slider-init]), .hero-media .slides:not([data-slider-init])', function (slides) {
+        each('.stage .slides:not([data-slider-init]), .hero-media .slides:not([data-slider-init]), .landmark-hero .slides:not([data-slider-init])', function (slides) {
             slides.setAttribute('data-slider-init', '1');
             var items = Array.prototype.slice.call(slides.querySelectorAll('.slide'));
             if (!items.length) return;
