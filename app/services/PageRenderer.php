@@ -36,7 +36,7 @@ final class PageRenderer
     private static function page(string $html, string $file, array $settings): string
     {
         $key = ['index' => 'home', 'land-owner' => 'landowner'][$file] ?? $file;
-        $boot = ['settings' => (object)SettingsRepository::publicSettings($settings)];
+        $boot = ['settings' => (object)self::bootSettings($settings)];
         $meta = self::defaults($html, $key, $settings);
         $meta['canonical'] = SeoService::pageUrl($key);
         if ($key !== 'home') {
@@ -67,6 +67,36 @@ final class PageRenderer
                     '@type' => 'ListItem', 'position' => $i + 1, 'name' => 'Suvastu ' . $p['name'], 'url' => SeoService::projectUrl($p['slug']),
                 ], array_keys($all['projects']), $all['projects']),
             ];
+        } elseif ($file === 'career') {
+            try {
+                // One address per page: /career.html moves to /career
+                if (str_ends_with((string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/career.html')) {
+                    parse_str((string)($_SERVER['QUERY_STRING'] ?? ''), $qs);
+                    unset($qs['p']);
+                    $extra = http_build_query($qs);
+                    header('Location: ' . url('career') . ($extra !== '' ? '?' . $extra : ''), true, 301);
+                    exit;
+                }
+                if (!CareerRepository::enabled()) {
+                    http_response_code(404);
+                    $meta['title'] = 'Page not found — ' . self::siteName($settings);
+                    $meta['noindex'] = true;
+                    $html = self::fill($html, 'jobsGrid', '<p class="empty-state">This page could not be found.</p>');
+                    return self::apply($html, $meta, $settings, $boot);
+                }
+                $jobs = CareerRepository::publicList();
+                $html = self::fill($html, 'jobsGrid', self::jobCards($jobs));
+                if ($jobs) {
+                    $meta['schema'][] = [
+                        '@type' => 'ItemList', 'numberOfItems' => count($jobs),
+                        'itemListElement' => array_map(fn($i, $j) => [
+                            '@type' => 'ListItem', 'position' => $i + 1, 'name' => $j['job_title'], 'url' => SeoService::pageUrl('career'),
+                        ], array_keys($jobs), $jobs),
+                    ];
+                }
+            } catch (Throwable $e) {
+                log_line('error', 'Career page rendered without database content', ['error' => $e->getMessage()]);
+            }
         } elseif ($file === 'about' && !is_file(SUVASTU_PUBLIC . '/assets/img/md.jpg')
             && trim((string)SettingsRepository::get('about_md_image', '')) === '') {
             // No portrait uploaded yet (neither assets/img/md.jpg nor the admin upload):
@@ -114,7 +144,7 @@ final class PageRenderer
             return self::apply($html, [
                 'title' => 'Project not found — ' . self::siteName($settings), 'description' => 'This project could not be found.',
                 'canonical' => SeoService::pageUrl('projects'), 'noindex' => true,
-            ], $settings, ['settings' => (object)SettingsRepository::publicSettings($settings), 'project' => false]);
+            ], $settings, ['settings' => (object)self::bootSettings($settings), 'project' => false]);
         }
 
         // One address per project: /project.html?slug= and ?id= move to /project/{slug}
@@ -147,7 +177,7 @@ final class PageRenderer
             . '<p><a href="' . e(url('projects.html')) . '">All projects</a></p></div>';
         $html = self::fill($html, 'projectDetail', $body);
 
-        return self::apply($html, $meta, $settings, ['settings' => (object)SettingsRepository::publicSettings($settings), 'project' => $p]);
+        return self::apply($html, $meta, $settings, ['settings' => (object)self::bootSettings($settings), 'project' => $p]);
     }
 
     /** Blog detail: /blogs/{slug} → blog.html filled with the article + related posts. */
@@ -162,7 +192,7 @@ final class PageRenderer
             return self::apply($html, [
                 'title' => 'Article not found — ' . self::siteName($settings), 'description' => 'This article could not be found.',
                 'canonical' => SeoService::pageUrl('blogs'), 'noindex' => true,
-            ], $settings, ['settings' => (object)SettingsRepository::publicSettings($settings), 'blog' => false]);
+            ], $settings, ['settings' => (object)self::bootSettings($settings), 'blog' => false]);
         }
 
         $canonical = SeoService::blogUrl($post['slug']);
@@ -181,7 +211,7 @@ final class PageRenderer
         $html = self::fill($html, 'blogArticle', self::blogArticle($post));
 
         return self::apply($html, $meta, $settings, [
-            'settings' => (object)SettingsRepository::publicSettings($settings),
+            'settings' => (object)self::bootSettings($settings),
             'blog' => ['slug' => $post['slug'], 'title' => $post['title']],
         ]);
     }
@@ -339,6 +369,36 @@ final class PageRenderer
         return (string)ob_get_clean();
     }
 
+    /** Server-rendered job cards — keep markup in step with static/career.js jobCard. */
+    private static function jobCards(array $jobs): string
+    {
+        if (!$jobs) return '<p class="empty-state">There are no open positions right now. Please check back soon.</p>';
+        $types = ['full_time' => 'Full-time', 'part_time' => 'Part-time', 'contractual' => 'Contractual', 'internship' => 'Internship', 'temporary' => 'Temporary'];
+        $out = '';
+        foreach (array_values($jobs) as $i => $j) {
+            $type = $types[$j['employment_type'] ?? ''] ?? ($j['employment_type'] ? ucwords(str_replace('_', ' ', $j['employment_type'])) : '');
+            $dl = $j['application_deadline'] ? date('j M Y', strtotime($j['application_deadline'])) : '';
+            $pub = !empty($j['created_at']) ? date('j M Y', strtotime($j['created_at'])) : '';
+            $meta = '';
+            foreach ([['Department', $j['department'] ?? ''], ['Type', $type], ['Location', $j['location'] ?? ''],
+                      $j['vacancies'] ? ['Vacancies', (string)$j['vacancies']] : null,
+                      ['Published', $pub], ['Deadline', $dl]] as $m) {
+                if (!$m || $m[1] === '') continue;
+                $meta .= '<div class="job-meta-item"><span class="job-meta-lbl">' . e($m[0]) . '</span><span class="job-meta-val">' . e($m[1]) . '</span></div>';
+            }
+            $out .= '<article class="job-card reveal rise" style="--d:' . ($i % 3 * 0.08) . 's" data-job="' . (int)$j['id'] . '">'
+                . '<div class="job-card-top"><span class="job-card-dept">' . e($j['department'] ?: 'Suvastu') . '</span>'
+                . '<span class="job-card-type">' . e($type ?: 'Open') . '</span></div>'
+                . '<h3>' . e($j['job_title']) . '</h3>'
+                . '<p class="job-card-desc">' . e($j['short_description'] ?? '') . '</p>'
+                . '<div class="job-card-meta">' . $meta . '</div>'
+                . '<div class="job-card-foot"><span class="job-card-deadline">Apply by ' . e($dl) . '</span>'
+                . '<button type="button" class="btn btn-ghost btn-sm" data-view="' . (int)$j['id'] . '">View &amp; Apply</button></div>'
+                . '</article>';
+        }
+        return $out;
+    }
+
     /** Title and description: Admin → SEO first, otherwise what the .html file says. */
     private static function defaults(string $html, string $key, array $settings): array
     {
@@ -351,6 +411,18 @@ final class PageRenderer
             'title' => ($settings['seo_title_' . $key] ?? '') ?: html_entity_decode($t[1] ?? 'Suvastu Real Estate', ENT_QUOTES, 'UTF-8'),
             'description' => $description ?: html_entity_decode($d[1] ?? '', ENT_QUOTES, 'UTF-8'),
         ];
+    }
+
+    /** Public settings plus the career-page flag the JS nav needs. */
+    private static function bootSettings(array $settings): array
+    {
+        $pub = SettingsRepository::publicSettings($settings);
+        try {
+            $pub['career_enabled'] = CareerRepository::enabled();
+        } catch (Throwable $e) {
+            $pub['career_enabled'] = true;
+        }
+        return $pub;
     }
 
     private static function siteName(array $settings): string

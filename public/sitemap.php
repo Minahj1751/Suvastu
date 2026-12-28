@@ -14,7 +14,10 @@ $row = function (string $loc, string $freq, string $priority, ?string $modified 
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+$careerOn = true;
+try { $careerOn = CareerRepository::enabled(); } catch (Throwable $e) { /* keep default */ }
 foreach (SeoService::PAGES as $key => [, , $freq, $priority]) {
+    if ($key === 'career' && !$careerOn) continue;
     $row(SeoService::pageUrl($key), $freq, $priority);
 }
 try {

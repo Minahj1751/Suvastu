@@ -34,8 +34,58 @@
         </div>
     </section>
 
+    <!-- ============ ABOUT STORY ============ -->
+    <section class="section about-story" aria-labelledby="aboutStoryTitle">
+        <div class="wrap about-md">
+            <div class="md-media reveal about-media">
+                <img src="assets/img/skyline-avenue.webp" alt="Suvastu residential tower, Dhaka" width="800" height="1000" loading="lazy" decoding="async">
+            </div>
+            <div class="md-copy">
+                <p class="eyebrow reveal">About Suvastu</p>
+                <h2 id="aboutStoryTitle" class="title-lg reveal d1">Built for how <em>Dhaka actually lives.</em></h2>
+                <div class="about-story-body reveal d2">
+                    <p>Suvastu is a real estate and construction company focused on developing and building modern homes, apartments, and commercial spaces across Dhaka.</p>
+                    <p>We don't chase volume or hide shortcuts behind glossy facades. Because we handle both development and construction ourselves, every project is closely supervised from the ground up — RAJUK-approved, engineered to last, and designed around how people actually use a space: good natural light, proper airflow, and rooms that feel right years after handover.</p>
+                </div>
+                <ul class="about-highlights reveal d3">
+                    <li><strong>[XX]+</strong><span>Years of Experience</span></li>
+                    <li><strong>[XX]+</strong><span>Projects Delivered &amp; Ongoing</span></li>
+                    <li><strong>REHAB</strong><span>Member / BNBC Compliant</span></li>
+                </ul>
+                <p class="about-statement reveal d3">From the first soil test to the day we hand over the keys, we keep our timelines, pricing, and documentation honest and clear.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ FOUNDER SPOTLIGHT ============ -->
+    <section class="section section-alt about-founder" aria-labelledby="founderTitle">
+        <div class="wrap about-md about-md-flip">
+            <div class="md-copy">
+                <p class="eyebrow reveal">Leadership</p>
+                <h2 id="founderTitle" class="title-lg reveal d1">A Vision Built on <em>Trust.</em></h2>
+                <p class="founder-role reveal d2">Founder &amp; Managing Director</p>
+                <p class="founder-name reveal d2">[Your Dad's Full Name]</p>
+                <p class="founder-cred reveal d2">BUET | FIAB</p>
+                <blockquote class="founder-quote reveal d3">
+                    <p>“Every building carries our name, Suvastu Real Estate, so we don't take shortcuts. From the foundation to the final handover, my goal has always been to build places my own family would be proud to live in.”</p>
+                </blockquote>
+            </div>
+            <div class="md-media reveal founder-media">
+                <!-- Founder portrait: drop the real photo at assets/img/founder.jpg —
+                     the placeholder below shows automatically until the file exists. -->
+                <img id="founderPhoto" src="assets/img/founder.jpg" alt="Founder &amp; Managing Director — Suvastu Real Estate" width="800" height="1000" loading="lazy" decoding="async"
+                     onerror="this.style.display='none';document.getElementById('founderFallback').classList.add('on')">
+                <div class="founder-photo-placeholder" id="founderFallback">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+                    <span>Founder portrait</span>
+                    <small>assets/img/founder.jpg</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- ============ MD MESSAGE ============ -->
-    <section class="section" data-md1>
+    <section class="section" data-md1 hidden>
 
         <div class="wrap about-md">
             <div class="md-media reveal">
@@ -57,7 +107,7 @@
     </section>
 
     <!-- ============ MD MESSAGE 2 (text left, photo right) ============ -->
-    <section class="section section-alt" data-md2>
+    <section class="section section-alt" data-md2 hidden>
         <div class="wrap about-md about-md-flip">
             <div class="md-copy">
                 <p class="eyebrow reveal" data-setting="about_md2_eyebrow">Leadership</p>

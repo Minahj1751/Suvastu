@@ -88,10 +88,11 @@
     var NAV = [
         ['studio.html', 'Studio', '01', 'studio'],
         ['projects.html', 'Projects', '02', 'projects'],
-        ['blogs', 'Blogs', '03', 'blogs'],
-        ['landmark.html', 'Landmark', '04', 'landmark'],
-        ['contact.html', 'Contact', '05', 'contact'],
-        ['about.html', 'About', '06', 'about']
+        ['landmark.html', 'Landmark', '03', 'landmark'],
+        ['contact.html', 'Contact', '04', 'contact'],
+        ['about.html', 'About', '05', 'about'],
+        ['blogs', 'Blogs', '06', 'blogs'],
+        ['career', 'Career', '07', 'career']
     ];
 
     function navLinks(compact) {
@@ -100,10 +101,16 @@
         NAV.forEach(function (item, n) {
             var href = SITE.page(item[0]);
             var active = (page === item[3]) || (item[3] === 'projects' && page === 'project') || (item[3] === 'blogs' && page === 'blog');
+            // Career link is hidden when the admin has disabled the page
+            var careerAttr = '';
+            if (item[3] === 'career') {
+                var off = SITE.settings.career_enabled === false || SITE.settings.career_enabled === 0 || SITE.settings.career_enabled === '0';
+                careerAttr = ' data-career-nav' + (off ? ' hidden' : '');
+            }
             if (compact) {
-                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + ' style="--i:' + n + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
+                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + careerAttr + ' style="--i:' + n + '">' + esc(item[1]) + '<span class="idx">' + item[2] + '</span></a>';
             } else {
-                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + '><span class="idx">' + item[2] + '</span>' + esc(item[1]) + '</a>';
+                html += '<a href="' + esc(href) + '" class="' + (active ? 'active' : '') + '"' + (active ? ' aria-current="page"' : '') + careerAttr + '><span class="idx">' + item[2] + '</span>' + esc(item[1]) + '</a>';
             }
         });
         return html;
@@ -137,15 +144,54 @@
             '<p class="clock"><span class="dot" aria-hidden="true"></span>Dhaka <time>--:--:--</time> GMT+6</p></div>';
     }
 
+    /* ---------- Footer FAQ (static content, no admin management) ---------- */
+    var FAQS = [
+        ['What makes Suvastu different from other real estate developers?',
+         'Suvastu focuses on thoughtful architecture, quality construction, functional living spaces, and a commitment to creating properties that offer lasting value and comfort.'],
+        ['How can I explore Suvastu\'s ongoing and upcoming projects?',
+         'You can explore all our ongoing, upcoming, and completed projects through the Projects section of our website. Each project includes relevant details, images, and available information.'],
+        ['How can I inquire about an apartment or commercial space?',
+         'You can submit an inquiry through our website\'s contact form or use the Call and WhatsApp options to connect directly with our team.'],
+        ['Can I schedule a visit to a Suvastu project?',
+         'Yes. You can contact our team through the website to discuss your preferred project and arrange a suitable visit.'],
+        ['Where can I find information about apartment sizes and floor plans?',
+         'Visit the individual project details page to explore available apartment sizes, floor plans, project highlights, and other relevant information.'],
+        ['How can I contact Suvastu for further assistance?',
+         'You can reach us through our Contact page, inquiry form, phone, or WhatsApp. Our team will be happy to assist you.']
+    ];
+
+    function faqHtml() {
+        var entries = '';
+        FAQS.forEach(function (f, i) {
+            var num = ('0' + (i + 1)).slice(-2);
+            entries += '<div class="faq-entry reveal' + (i === 0 ? ' is-active is-open' : '') + '" data-faq="' + i + '" style="--d:' + (i * 0.06).toFixed(2) + 's">' +
+                '<button type="button" class="faq-q" aria-expanded="' + (i === 0 ? 'true' : 'false') + '">' +
+                    '<span class="faq-num" aria-hidden="true">' + num + '</span>' +
+                    '<span class="faq-text">' + esc(f[0]) + '</span>' +
+                    '<span class="faq-ic" aria-hidden="true"></span>' +
+                '</button>' +
+                '<div class="faq-a"><div class="faq-a-pad"><p>' + esc(f[1]) + '</p></div></div>' +
+            '</div>';
+        });
+        return '<div class="wrap footer-faq">' +
+            '<p class="eyebrow reveal">Frequently asked</p>' +
+            '<div class="faq-body">' +
+                '<div class="faq-questions" role="tablist" aria-label="Frequently asked questions">' + entries + '</div>' +
+                '<div class="faq-answer reveal" aria-live="polite"><div class="faq-a-inner"></div></div>' +
+            '</div>' +
+        '</div>';
+    }
+
     function footerHtml(s) {
         var name = s.site_name || DEFAULTS.site_name;
         var links = [
             ['about.html', 'About Us'], ['studio.html', 'Studio'], ['projects.html', 'Projects'],
-            ['blogs', 'Blogs'], ['landmark.html', 'Landmark'], ['contact.html', 'Contact'], ['land-owner.html', 'Land Owner']
+            ['landmark.html', 'Landmark'], ['contact.html', 'Contact'], ['land-owner.html', 'Land Owner'], ['blogs', 'Blogs'], ['career', 'Careers']
         ];
         var lis = '';
+        var careerOff = SITE.settings.career_enabled === false || SITE.settings.career_enabled === 0 || SITE.settings.career_enabled === '0';
         links.forEach(function (l) {
-            lis += '<li><a href="' + esc(SITE.page(l[0])) + '">' + esc(l[1]) + '</a></li>';
+            lis += '<li><a href="' + esc(SITE.page(l[0])) + '"' + (l[0] === 'career' ? ' data-career-nav' + (careerOff ? ' hidden' : '') : '') + '>' + esc(l[1]) + '</a></li>';
         });
         return '' +
         '<footer class="site-footer">' +
@@ -156,6 +202,7 @@
                     '<span class="circle" aria-hidden="true">&#8599;</span>' +
                 '</a>' +
             '</div>' +
+            faqHtml() +
             '<div class="wrap">' +
                 '<div class="footer-grid">' +
                     '<div class="footer-col footer-brand">' +
@@ -217,6 +264,56 @@
         }
     }
 
+    /* ---------- Footer FAQ interaction ---------- */
+    function initFaq() {
+        var body = document.querySelector('.footer-faq .faq-body');
+        if (!body || body.dataset.ready) return;
+        body.dataset.ready = '1';
+        var entries = Array.prototype.slice.call(body.querySelectorAll('.faq-entry'));
+        var panel = body.querySelector('.faq-a-inner');
+        var mq = window.matchMedia('(max-width: 899px)');
+        var fineHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+        function setPanel(i, animate) {
+            if (!panel || !FAQS[i]) return;
+            panel.classList.remove('swap');
+            panel.innerHTML = '<p>' + esc(FAQS[i][1]) + '</p>';
+            if (animate) { void panel.offsetWidth; panel.classList.add('swap'); }
+        }
+
+        function activate(i) {
+            entries.forEach(function (el, idx) {
+                var on = idx === i;
+                el.classList.toggle('is-active', on);
+                var btn = el.querySelector('.faq-q');
+                if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+            });
+            setPanel(i, true);
+        }
+
+        entries.forEach(function (el, i) {
+            var btn = el.querySelector('.faq-q');
+            if (!btn) return;
+            btn.addEventListener('click', function () {
+                if (mq.matches) {
+                    // Mobile: accordion toggle
+                    var open = el.classList.toggle('is-open');
+                    el.classList.toggle('is-active', open);
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                } else {
+                    activate(i);
+                }
+            });
+            btn.addEventListener('mouseenter', function () {
+                if (!mq.matches && fineHover.matches) activate(i);
+            });
+        });
+
+        // Desktop panel starts on the first answer; mobile keeps the first item open.
+        activate(0);
+        entries.forEach(function (el, idx) { el.classList.toggle('is-open', idx === 0); });
+    }
+
     function injectChrome() {
         var headerMount = document.getElementById('siteHeaderMount');
         if (headerMount) headerMount.innerHTML = headerHtml(SITE.settings);
@@ -225,6 +322,7 @@
             footerMount.innerHTML = footerHtml(SITE.settings);
             fillFooter(SITE.settings);
         }
+        initFaq();
     }
 
     /* ---------- Settings fetch ---------- */
@@ -273,6 +371,9 @@
             if (val) el.setAttribute('href', val);
             if (el.hasAttribute('data-setting-hide-empty') && !val) el.hidden = true;
         });
+        // Career nav/footer links follow the admin on/off switch
+        var careerOn = !(s.career_enabled === false || s.career_enabled === 0 || s.career_enabled === '0');
+        document.querySelectorAll('[data-career-nav]').forEach(function (el) { el.hidden = !careerOn; });
         fillFooter(merged);
     }
 

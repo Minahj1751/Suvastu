@@ -115,12 +115,12 @@ final class UploadService
      * Validate and store an uploaded PDF (e.g. project brochure).
      * @return array{ok:bool,path?:string,error?:string}
      */
-    public static function storePdf(array $file, string $subdir = 'brochures'): array
+    public static function storePdf(array $file, string $subdir = 'brochures', int $maxBytes = 0): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return ['ok' => false, 'error' => upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE))];
         }
-        $max = Config::int('UPLOAD_MAX_BYTES', 0);
+        $max = $maxBytes > 0 ? $maxBytes : Config::int('UPLOAD_MAX_BYTES', 0);
         if ($max > 0 && ($file['size'] ?? 0) > $max) {
             return ['ok' => false, 'error' => 'File exceeds the ' . round($max / 1048576, 1) . ' MB limit.'];
         }
@@ -147,6 +147,12 @@ final class UploadService
         }
         @chmod($dest, 0640);
         return ['ok' => true, 'path' => $subdir . '/' . $name];
+    }
+
+    /** Candidate CV upload: PDF only, hard 10 MB cap, stored outside the web root. */
+    public static function storeCv(array $file): array
+    {
+        return self::storePdf($file, 'cvs', 10 * 1024 * 1024);
     }
 
     /** MIME => extension for hero media (any common image/video format). */

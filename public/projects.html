@@ -43,9 +43,26 @@
                     <a href="projects.html?category=commercial" data-category="commercial">Commercial <sup id="countCommercial">0</sup></a>
                     <a href="projects.html?category=residential_commercial" data-category="residential_commercial">Mixed use <sup id="countMixed">0</sup></a>
                 </div>
-                <form class="search-form" id="locationSearchForm" role="search">
-                    <input type="search" id="locationSearch" placeholder="Search location…" maxlength="100" aria-label="Search by location">
-                    <button type="submit" class="btn btn-ghost">Search</button>
+                <form class="property-search projects-search" id="propertyFilterForm" role="search" aria-label="Filter projects">
+                    <label class="property-search-field">
+                        <span>Status</span>
+                        <select name="status" id="filterStatus">
+                            <option value="">All Status</option>
+                            <option value="ongoing">Ongoing</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </label>
+                    <label class="property-search-field">
+                        <span>Location</span>
+                        <select name="location" id="filterLocation">
+                            <option value="">All Locations</option>
+                        </select>
+                    </label>
+                    <button class="property-search-submit" type="submit">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <span>Search</span>
+                    </button>
                 </form>
             </div>
 

@@ -12,6 +12,7 @@ final class SeoService
         'contact'   => ['contact.html', 'Contact', 'monthly', '0.7'],
         'landowner' => ['land-owner.html', 'Land Owner', 'monthly', '0.6'],
         'blogs'     => ['blogs', 'Blogs', 'weekly', '0.8'],
+        'career'    => ['career', 'Career', 'weekly', '0.6'],
     ];
 
     /** Canonical absolute URL of a public page. The homepage is the bare domain. */

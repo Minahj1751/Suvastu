@@ -6,8 +6,9 @@
 
     var grid = document.getElementById('projectsGrid');
     var pager = document.getElementById('projectsPager');
-    var form = document.getElementById('locationSearchForm');
-    var searchInput = document.getElementById('locationSearch');
+    var form = document.getElementById('propertyFilterForm');
+    var statusSelect = document.getElementById('filterStatus');
+    var locationSelect = document.getElementById('filterLocation');
     var resultNote = document.getElementById('resultNote');
     if (!grid || !pager) return;
 
@@ -15,7 +16,7 @@
     var params = new URLSearchParams(location.search);
     if (params.get('category')) state.category = params.get('category');
     if (params.get('status')) state.status = params.get('status');
-    if (params.get('location')) { state.location = params.get('location'); if (searchInput) searchInput.value = state.location; }
+    if (params.get('location')) { state.location = params.get('location'); }
     state.locationExact = params.get('location_exact') === '1' && !!state.location;
     if (params.get('page')) state.page = Math.max(1, parseInt(params.get('page'), 10) || 1);
 
@@ -38,6 +39,35 @@
         if (url !== location.href) history.replaceState(null, '', url);
     }
 
+    var locationsLoaded = false;
+
+    function syncSelects() {
+        if (statusSelect) statusSelect.value = state.status || '';
+        if (locationSelect) {
+            var has = false;
+            for (var i = 0; i < locationSelect.options.length; i++) {
+                if (locationSelect.options[i].value === state.location) { has = true; break; }
+            }
+            locationSelect.value = has ? state.location : '';
+        }
+    }
+
+    function populateLocations(locations) {
+        if (!locationSelect) return;
+        if (!locationsLoaded) {
+            locationsLoaded = true;
+            (locations || []).forEach(function (name) {
+                name = String(name || '').trim();
+                if (!name) return;
+                var opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = name;
+                locationSelect.appendChild(opt);
+            });
+        }
+        syncSelects();
+    }
+
     function updateCounts(counts, totalCount) {
         var map = { countAll: totalCount, countResidential: counts.residential, countCommercial: counts.commercial, countMixed: counts.residential_commercial };
         Object.keys(map).forEach(function (id) {
@@ -51,7 +81,11 @@
         if (!grid.querySelector('.project-card')) grid.innerHTML = SUV.skeletons(3);
         setActive('.filter-pills a[data-category]', 'data-category', state.category);
         setActive('.filter-pills a[data-status]', 'data-status', state.status);
-        if (resultNote) resultNote.textContent = state.location ? 'Filtered by “' + state.location + '”' : '';
+        syncSelects();
+        var note = [];
+        if (state.status) note.push(state.status.charAt(0).toUpperCase() + state.status.slice(1));
+        if (state.location) note.push('“' + state.location + '”');
+        if (resultNote) resultNote.textContent = note.length ? 'Filtered by ' + note.join(' · ') : '';
         var q = new URLSearchParams({ page: String(state.page), per_page: String(state.perPage) });
         if (state.category) q.set('category', state.category);
         if (state.status) q.set('status', state.status);
@@ -63,6 +97,7 @@
             .then(function (res) {
                 if (!res || !res.success || !res.data) throw new Error(res && res.message ? res.message : 'API error');
                 if (res.data.counts) updateCounts(res.data.counts, res.data.total_count);
+                populateLocations(res.data.locations);
                 render(res.data.projects || [], res.data.pagination || {});
             })
             .catch(function () {
@@ -138,18 +173,12 @@
     if (form) {
         form.addEventListener('submit', function (ev) {
             ev.preventDefault();
-            state.location = searchInput ? searchInput.value.trim() : '';
-            state.locationExact = false;
+            state.status = statusSelect ? statusSelect.value : '';
+            state.location = locationSelect ? locationSelect.value : '';
+            state.locationExact = !!state.location;
             state.page = 1;
             syncUrl();
             load();
-        });
-    }
-
-    // The browser's own "clear" button inside the search box
-    if (searchInput) {
-        searchInput.addEventListener('search', function () {
-            if (!searchInput.value && state.location) { state.location = ''; state.locationExact = false; state.page = 1; syncUrl(); load(); }
         });
     }
 

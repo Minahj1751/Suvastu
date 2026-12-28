@@ -5,7 +5,10 @@
  */
 final class Mailer
 {
-    public static function send(string $to, string $subject, string $htmlBody, ?string $textBody = null): bool
+    /**
+     * @param array<int,array{path:string,name?:string}> $attachments absolute file paths
+     */
+    public static function send(string $to, string $subject, string $htmlBody, ?string $textBody = null, array $attachments = []): bool
     {
         $host = Config::get('SMTP_HOST');
         $user = Config::get('SMTP_USERNAME');
@@ -52,6 +55,12 @@ final class Mailer
             $mail->Subject = $subject;
             $mail->Body = $htmlBody;
             $mail->AltBody = $textBody ?: strip_tags($htmlBody);
+            foreach ($attachments as $att) {
+                $path = (string)($att['path'] ?? '');
+                if ($path !== '' && is_file($path)) {
+                    $mail->addAttachment($path, (string)($att['name'] ?? basename($path)));
+                }
+            }
 
             $mail->send();
             return true;
@@ -86,6 +95,41 @@ final class Mailer
             . e($otp) . '</p><p>This code expires in 3 minutes and can be used once.</p>'
             . '<p>If you did not request this, ignore this email.</p>';
         return self::send($to, $subject, $body);
+    }
+
+    /** Job application notification to the post's configured address, CV attached. */
+    public static function sendJobApplication(array $post, array $app, ?string $cvPath): bool
+    {
+        $to = trim((string)($post['application_email'] ?? ''));
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            log_line('warning', 'Job application has no valid recipient email', ['post_id' => $post['id'] ?? null]);
+            return false;
+        }
+        $subject = 'New Job Application — ' . ($post['job_title'] ?? 'Position') . ' — ' . ($app['candidate_name'] ?? '');
+        $rows = [
+            'Candidate Name'     => $app['candidate_name'] ?? '',
+            'Candidate Email'    => $app['candidate_email'] ?? '',
+            'Applied Position'   => $post['job_title'] ?? '',
+            'Department'         => $post['department'] ?? '',
+            'Application Date'   => !empty($app['created_at']) ? date('d M Y, h:i A', strtotime($app['created_at'])) : date('d M Y, h:i A'),
+        ];
+        $body = '<h2>New Job Application</h2><table cellpadding="6" style="border-collapse:collapse">';
+        foreach ($rows as $k => $v) {
+            if ($v === '' || $v === null) continue;
+            $body .= '<tr><td><b>' . e($k) . '</b></td><td>' . e((string)$v) . '</td></tr>';
+        }
+        $body .= '</table><p>The candidate\'s CV is attached to this email.</p>';
+
+        $attachments = [];
+        if ($cvPath && is_file($cvPath)) {
+            $attachments[] = ['path' => $cvPath, 'name' => $app['cv_file_name'] ?: 'CV.pdf'];
+        } else {
+            log_line('warning', 'Job application CV missing for email attachment', ['application_id' => $app['id'] ?? null]);
+        }
+        $text = "New job application received.\n\n" . implode("\n", array_map(
+            fn($k, $v) => "$k: $v", array_keys($rows), $rows
+        )) . "\n\nCV is attached.";
+        return self::send($to, $subject, $body, $text, $attachments);
     }
 
     public static function sendPasswordChanged(string $to): bool

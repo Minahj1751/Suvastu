@@ -12,6 +12,10 @@ function applySqlFile(string $file): void
     global $pdo;
     $sql = file_get_contents($file);
     if ($sql === false) { fwrite(STDERR, "not found: $file\n"); return; }
+    // Strip comments BEFORE splitting on ';' — a semicolon inside a comment
+    // must not cut a statement in half.
+    $sql = (string)preg_replace('#/\*.*?\*/#s', '', $sql);
+    $sql = (string)preg_replace('/^\s*--[^\n]*(\n|$)/m', '', $sql);
     foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
         // Skip pure-comment chunks
         $code = preg_replace('/^--.*$/m', '', $stmt);

@@ -269,3 +269,13 @@ dialog.confirm .actions { justify-content: flex-end; margin-top: 24px; }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(20,28,36,.72); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
 .gallery-del:hover { background: var(--danger, #c0392b); }
+
+.rte-editor.rte-sm { min-height: 130px; }
+
+/* ---------- Testimonials admin ---------- */
+.t-photo-preview { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.t-photo-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border, #d8dee8); }
+.t-photo-preview label { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted, #5b6b7f); cursor: pointer; }
+.t-initials { display: inline-grid; place-items: center; background: #14202f; color: #d8b66a; font-weight: 600; }
+.t-stars { color: #d8a93c; letter-spacing: 1px; white-space: nowrap; }
+.t-stars .muted { color: #c3ccd8; }
